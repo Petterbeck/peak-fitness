@@ -402,8 +402,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <div class="coach-av"><i class="ti ti-sparkles"></i></div>
     <div class="coach-c">
       <div class="coach-n">AI-coach</div>
-      <div class="coach-m">Bra jobbat! 💪 Bänk ligger före – höj 2,5 kg nästa pass.</div>
-      <div class="coach-chips"><button class="coach-chip" onclick="navigate('page-coach')">Öppna coach →</button><button class="coach-chip">Visa schema</button></div>
+      <div class="coach-m" id="home-coach-tip">Fråga din coach om träning, pass och mål. 💪</div>
+      <div class="coach-chips"><button class="coach-chip" onclick="navigate('page-coach')">Öppna coach →</button><button class="coach-chip" onclick="navigate('page-plan')">Visa schema</button></div>
     </div>
   </div>
 </div>
@@ -499,7 +499,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     </div>
     <div class="ai-card">
       <div class="ai-card-head"><i class="ti ti-sparkles"></i><span>Fråga AI om övningar</span></div>
-      <input class="ai-input" id="ai-q" placeholder="T.ex. "ge mig 3 ryggövningar för hypertrofi"...">
+      <input class="ai-input" id="ai-q" onkeydown="if(event.key==='Enter'){event.preventDefault();askAi();}" placeholder="T.ex. "ge mig 3 ryggövningar för hypertrofi"...">
       <div class="ai-quick-row">
         <button class="ai-quick" onclick="setAiQ('Föreslå ryggövningar')">Rygg</button>
         <button class="ai-quick" onclick="setAiQ('Föreslå bröstövningar')">Bröst</button>
@@ -1307,7 +1307,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 
     <div id="so-view-ai" style="display:none">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="back-btn" onclick="showSoView('main')"><i class="ti ti-arrow-left"></i> Tillbaka</button><div class="modal-title" style="margin:0">Fråga AI</div></div>
-      <div class="notice" style="margin-bottom:12px">⚠️ AI-coachen är just nu mockad. Riktig Claude API-koppling kommer i etapp 4.</div>
       <label class="field-label">Vad vill du köra?</label>
       <textarea class="field-input" id="so-ai-prompt" rows="3" placeholder="T.ex. 'Jag står på gymmet och vill köra ett 20 min pass med fokus på ben och rygg. Ge mig 2 övningar av varje.'" style="resize:vertical;min-height:80px;margin-bottom:10px"></textarea>
       <button class="btn-primary" onclick="askAiForPass()"><i class="ti ti-sparkles"></i> Fråga AI</button>
@@ -5302,6 +5301,7 @@ async function loadFromCloud(silent){
     cloudLoadComplete=true;
     // Refresh alla vyer
     renderHomeHero();renderHomeStats();renderStreak();renderPeakScore();renderProgressScore();renderProfileInfo();renderCalendar();renderWeekSchedule();renderPassList();renderExercises();renderGoals();
+    renderHomeCoachTip();
     if(!silent) setSyncStatus('✓ Hämtat från molnet '+new Date().toLocaleTimeString('sv-SE'),'ok');
     return true;
   }catch(e){
@@ -6270,7 +6270,7 @@ function navigate(id){
   const m={'page-home':'nav-home','page-plan':'nav-plan','page-log':'nav-home','page-history':'nav-history','page-coach':'nav-coach','page-profile':'nav-home','page-stats':'nav-home'};
   if(m[id]) document.getElementById(m[id])?.classList.add('active');
   if(id==='page-stats') setTimeout(renderStatsPage,50);
-  if(id==='page-home'){renderHomeHero();renderHomeStats();renderStreak();renderPeakScore();renderProgressScore();renderWeekSummary();renderGoals();}
+  if(id==='page-home'){renderHomeHero();renderHomeStats();renderStreak();renderPeakScore();renderProgressScore();renderWeekSummary();renderGoals();renderHomeCoachTip();}
   if(id==='page-plan'){renderWeekSchedule();renderCalendar();}
   if(id==='page-log') renderLogPassList();
   if(id==='page-history') renderHistory();
@@ -7103,7 +7103,13 @@ function toggleExFormTag(btn){btn.classList.toggle('active');}
 
 function setAiQ(q){document.getElementById('ai-q').value=q;}
 function askAi(){
-  alert('🤖 I nästa version anropar detta Claude-API:t direkt!\n\nFrågan: "'+document.getElementById('ai-q').value+'"\n\nCoachen föreslår övningar och lägger in dem i övningsbanken automatiskt.');
+  const el=document.getElementById('ai-q');
+  const q=(el?el.value:'').trim();
+  if(!q){ if(el) el.focus(); return; }
+  if(el) el.value='';
+  // Skicka till riktiga coachen — den svarar med <ÖVNINGAR>-block som ger "Lägg till"-knappar
+  navigate('page-coach');
+  coachSend(q+'\n\n(Föreslå konkreta NYA övningar som jag kan lägga till i min övningsbank.)');
 }
 
 /* ========== LOG ========== */
@@ -8549,20 +8555,40 @@ function askAiForPass(){
   const prompt=document.getElementById('so-ai-prompt').value.trim();
   const res=document.getElementById('so-ai-response');
   if(!prompt){res.innerHTML='<div style="color:#e8200a;font-size:12px">Skriv vad du vill ha för pass först</div>';return;}
-  res.innerHTML='<div style="font-size:12px;color:var(--text-2);padding:8px 0">⏳ AI tänker...</div>';
-  setTimeout(()=>{
-    // Mockad respons baserat på prompt
-    const lower=prompt.toLowerCase();
-    let suggestion='';
-    if(lower.includes('ben')||lower.includes('rygg')){
-      suggestion=`<b>Förslag (mockad):</b><br>• Knäböj 4×8<br>• Marklyft 3×5<br>• Rodd skivstång 4×10<br>• Chins 3×8`;
-    }else if(lower.includes('löp')||lower.includes('intervall')){
-      suggestion=`<b>Förslag (mockad):</b><br>• Uppvärmning 10 min lugnt<br>• 6×400m i Z4 med 90s vila<br>• Nedvarvning 10 min`;
-    }else{
-      suggestion=`<b>Förslag (mockad):</b><br>• Knäböj 4×8<br>• Bänkpress 4×8<br>• Rodd skivstång 4×10<br>• Plankan 3×30s`;
+  // Skicka till riktiga coachen — den svarar med ett <PASS>-block som ger
+  // knappar för "Lägg till i dagens schema" och "Starta nu"
+  closeModal('m-start-other');
+  navigate('page-coach');
+  coachSend(prompt+'\n\n(Ge mig ett KOMPLETT pass som jag kan köra direkt.)');
+}
+
+/* ========== HEM: DAGENS COACH-TIPS ========== */
+// Ett kort personligt tips från Claude per dag, cachat i localStorage så vi
+// bara gör ett API-anrop per användare och dag.
+const COACH_TIP_KEY='peak_coach_tip';
+let coachTipLoading=false;
+async function renderHomeCoachTip(){
+  const el=document.getElementById('home-coach-tip');
+  if(!el||!currentUser) return;
+  const today=isoDate(new Date());
+  try{
+    const c=JSON.parse(localStorage.getItem(COACH_TIP_KEY)||'null');
+    if(c&&c.date===today&&c.user===currentUser.id&&c.text){ el.textContent=c.text; return; }
+  }catch(e){}
+  if(coachTipLoading) return;
+  coachTipLoading=true;
+  try{
+    const {text}=await callClaude('Ge mig ETT kort, personligt tips för idag baserat på min senaste träning, mina mål och rutiner. Max 2 meningar, ingen rubrik, inga block.',{system:coachSystemPrompt(),max_tokens:200});
+    const tip=(text||'').replace(/<[A-ZÅÄÖ]+>[\s\S]*?<\/[A-ZÅÄÖ]+>/g,'').trim();
+    if(tip){
+      el.textContent=tip;
+      localStorage.setItem(COACH_TIP_KEY,JSON.stringify({date:today,user:currentUser.id,text:tip}));
     }
-    res.innerHTML=`<div style="background:var(--surface-2);border-radius:var(--r);padding:13px;font-size:13px;line-height:1.6">${suggestion}<br><br><i style="font-size:11px;color:var(--text-3)">Riktig AI-koppling till Claude kommer i etapp 4. Då kan coachen lägga in passet direkt i din planering.</i></div>`;
-  },800);
+  }catch(e){
+    console.warn('Coach-tips misslyckades:',e);
+  }finally{
+    coachTipLoading=false;
+  }
 }
 
 /* ========== GOALS ========== */
