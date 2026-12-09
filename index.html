@@ -10228,6 +10228,47 @@ checkAuth().then(ok=>{if(ok){renderProfileUser();loadFromCloud(true).then(()=>{ 
 // Hantera ?strava=connected/error i URL:n (efter OAuth-redirect)
 handleStravaRedirect();
 window.addEventListener('load',()=>setTimeout(drawCharts,100));
+
+/* ========== AUTO-UPPDATERING ========== */
+// Installerade appen (PWA) på mobilen laddas sällan om — den väcks bara från
+// bakgrunden. Vi frågar /api/version när appen startar, när den kommer tillbaka
+// i förgrunden och var 15:e minut. Har en ny deploy gått ut sedan start:
+// - kom appen just tillbaka från bakgrunden och inget pass pågår → ladda om direkt
+// - annars → visa en banner med "Uppdatera"-knapp (avbryt aldrig ett pågående pass)
+let appVersion=null;
+async function fetchAppVersion(){
+  try{
+    const r=await fetch('/api/version',{cache:'no-store'});
+    if(!r.ok) return null;
+    const j=await r.json();
+    return j&&j.version?String(j.version):null;
+  }catch(e){ return null; }
+}
+async function checkForAppUpdate(fromResume){
+  const v=await fetchAppVersion();
+  if(!v) return;
+  if(!appVersion){ appVersion=v; return; }
+  if(v===appVersion) return;
+  const busy=!!activeWorkout||(typeof coachThinking!=='undefined'&&coachThinking);
+  if(fromResume&&!busy) reloadForUpdate();
+  else showUpdateBanner();
+}
+function reloadForUpdate(){
+  try{ if(typeof saveState==='function') saveState(); }catch(e){}
+  location.reload();
+}
+function showUpdateBanner(){
+  if(document.getElementById('update-banner')) return;
+  const b=document.createElement('div');
+  b.id='update-banner';
+  b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:300;background:var(--accent-4,#5b52f0);color:#fff;border-radius:14px;padding:11px 14px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18)';
+  b.innerHTML='<i class="ti ti-refresh" style="font-size:18px"></i><span style="flex:1">Ny version av appen finns</span><button style="background:#fff;color:var(--accent-4,#5b52f0);border:none;border-radius:999px;padding:7px 13px;font-weight:800;font-family:inherit;cursor:pointer">Uppdatera</button>';
+  b.querySelector('button').onclick=reloadForUpdate;
+  document.body.appendChild(b);
+}
+checkForAppUpdate(false);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkForAppUpdate(true); });
+setInterval(()=>{ if(document.visibilityState==='visible') checkForAppUpdate(false); },15*60*1000);
 </script>
 </body>
 </html>
