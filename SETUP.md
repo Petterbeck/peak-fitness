@@ -127,7 +127,10 @@ Login-sidan har en "Installera app"-knapp:
 - Om användaren har gammalt localStorage men nya Supabase → klicka "Synka till molnet" (INTE tvärtom!).
 
 **PWA visar gammal version efter deploy:**
-- Serviceworkers cachar aggressivt. Stäng PWA:n helt och öppna igen. Eller hard-reload i browser (Ctrl+Shift+R).
+- Appen har ingen service worker, men en installerad PWA laddas sällan om — den väcks bara från bakgrunden.
+- **Auto-uppdatering:** appen frågar `/api/version` (commit-SHA för aktuell Vercel-deploy) vid start, när den kommer tillbaka i förgrunden och var 15:e minut. Ny version + appen just återupptagen + inget pass pågår → laddar om direkt. Annars visas en "Uppdatera"-banner.
+- `index.html` serveras med `Cache-Control: no-cache` (se `vercel.json`) så att en omladdning alltid hämtar senaste versionen.
+- Fungerar ändå inte: stäng PWA:n helt och öppna igen, eller hard-reload i browser (Ctrl+Shift+R).
 
 **Migrera till nytt Supabase-projekt (om det behövs igen):**
 1. Skapa nytt projekt

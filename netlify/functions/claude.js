@@ -99,6 +99,12 @@ exports.handler = async (event) => {
       return { statusCode: claudeRes.status, headers: CORS_HEADERS, body: JSON.stringify(data) };
     }
 
+    // Ta bort tankeblock: appen använder bara text-blocken, och äldre
+    // app-versioner (cachade på mobilen) läser bara content[0].
+    if (Array.isArray(data.content)) {
+      data.content = data.content.filter(b => b.type !== 'thinking' && b.type !== 'redacted_thinking');
+    }
+
     return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify(data) };
   } catch (e) {
     console.error('Claude API exception:', e);
