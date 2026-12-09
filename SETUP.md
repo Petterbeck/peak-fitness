@@ -103,6 +103,8 @@ Login-sidan har en "Installera app"-knapp:
 - `ANTHROPIC_API_KEY` — för `/api/claude`
 - `STRAVA_CLIENT_ID` + `STRAVA_CLIENT_SECRET` — för Strava OAuth
 
+**AI-modell:** `claude-opus-5-5` (default i `api/claude.js`), effort `low`. Modellen tänker alltid — `max_tokens` inkluderar tänkandet, och svaret kan innehålla `thinking`-block före texten (frontend plockar bara `text`-block). Server-side fallback (`fallbacks: "default"`) är på om säkerhetsfiltret nekar ett anrop.
+
 **Function timeouts** (i `vercel.json`):
 - `/api/claude.js` — 60 sek (multimodal AI-anrop)
 - `/api/transcribe.js` — 30 sek
