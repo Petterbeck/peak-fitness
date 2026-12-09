@@ -54,8 +54,11 @@ exports.handler = async (event) => {
   const {
     messages,
     system,
-    model = 'claude-sonnet-4-5',
-    max_tokens = 1024
+    model = 'claude-opus-5-5',
+    max_tokens = 4096,
+    // Opus 5.5 tänker alltid (adaptivt); effort styr hur mycket.
+    // 'low' räcker för chatt/JSON-extraktion och håller svarstiden nere.
+    effort = 'low'
   } = payload;
 
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -74,13 +77,18 @@ exports.handler = async (event) => {
       headers: {
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
+        // Server-side fallback: om säkerhetsfiltret nekar ett anrop
+        // provar API:t automatiskt en annan modell i stället för att svara tomt.
+        'anthropic-beta': 'server-side-fallback-2026-07-01',
         'content-type': 'application/json'
       },
       body: JSON.stringify({
         model,
         max_tokens,
         ...(system && { system }),
-        messages
+        messages,
+        output_config: { effort },
+        fallbacks: 'default'
       })
     });
 
