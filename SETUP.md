@@ -83,6 +83,13 @@ Efter att gamla Supabase-projektet försvann byggdes flera skydd:
 
 4. **Manuell export** — Profil → Säkerhetskopia → **Exportera data** genererar `peak-fitness-backup-YYYY-MM-DD.json`. Rekommendation: gör en manuell backup då och då och spara utanför enheten.
 
+## Onboarding & atletprofil
+
+- **Onboarding-guide** (`openOnboarding()` i `index.html`): Om dig → Nivå → Syfte → Mål → Upplägg → Klart. Visas automatiskt för nya användare (ingen `onboardedAt` och inga loggade pass). Kan köras om från **Profil → Gör om introduktionen** — befintliga mål och pass påverkas inte.
+- **Mål-mallar:** Löptid, Lyft (kg), Reps, Eget. Kopplas målet till en övning i banken + nuläge anges → automatisk uppföljning (`trackingMode: 'auto'`), annars manuellt.
+- **`userProfile.athlete`** (syfte, upplägg, senare idrott/AI-intervju/block) sparas i `profiles.athlete_profile` (jsonb). Synkas i ett eget anrop — saknas kolumnen loggas en varning men resten av synken fungerar.
+- Atletprofilen skickas med i AI-coachens system-prompt (`athleteContextLines()`).
+
 ## PWA-installation
 
 Login-sidan har en "Installera app"-knapp:

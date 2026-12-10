@@ -294,6 +294,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 [data-theme="dark"] .field-select option{background:#181815;color:#f2f0ea}
 .search-bar{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-pill);padding:10px 15px;font-size:14px;color:var(--text-1);outline:none;width:100%;font-family:inherit}
 .search-bar:focus{border-color:var(--accent)}
+.ob{position:fixed;inset:0;z-index:150;background:var(--bg);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch}
+.ob.show{display:block}
+.ob-inner{max-width:430px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));min-height:100%;display:flex;flex-direction:column;gap:14px}
+.ob-top{display:flex;align-items:center;gap:10px}
+.ob-progress{flex:1;height:5px;background:var(--surface-3);border-radius:99px;overflow:hidden}
+.ob-progress>div{height:100%;background:var(--g1);border-radius:99px;transition:width .25s}
+.ob-title{font-size:22px;font-weight:800;line-height:1.25}
+.ob-sub{font-size:13px;color:var(--text-2);line-height:1.5;margin-top:-6px}
+.ob-opt{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:var(--r);border:1.5px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;font-family:inherit;color:var(--text-1);width:100%}
+.ob-opt.active{border-color:var(--accent-1,#e8440a);background:rgba(232,68,10,0.06)}
+.ob-opt .ob-opt-t{font-size:14px;font-weight:800}
+.ob-opt .ob-opt-d{font-size:12px;color:var(--text-2);margin-top:2px;line-height:1.4}
+.ob-nav{display:flex;gap:8px;margin-top:auto;padding-top:10px}
+.ob-goal{display:flex;align-items:center;gap:10px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:10px 12px;font-size:13px}
 .notice{background:linear-gradient(135deg,rgba(91,82,240,0.06),rgba(0,200,150,0.04));border:0.5px solid rgba(91,82,240,0.16);border-radius:var(--r);padding:12px 14px;font-size:13px;line-height:1.5}
 .avatar-xl{width:62px;height:62px;border-radius:50%;background:var(--g1);color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center}
 
@@ -724,6 +738,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     </div>
     <button class="btn-sm" onclick="openEditProfile()" style="background:var(--surface-2);color:var(--text-1);align-self:flex-start" title="Redigera profil"><i class="ti ti-edit"></i></button>
   </div>
+  <button class="btn-ghost" onclick="openOnboarding(true)"><i class="ti ti-route"></i> Gör om introduktionen</button>
   <button class="btn-ghost" onclick="logout()" style="border-color:var(--border);color:var(--text-2)"><i class="ti ti-logout"></i> Logga ut</button>
   <button class="btn-ghost" onclick="navigate('page-stats')"><i class="ti ti-chart-line"></i> Visa statistik</button>
   <div class="card" style="margin-top:4px">
@@ -1245,6 +1260,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <button class="btn-primary" onclick="saveGoal()" style="width:100%"><i class="ti ti-check"></i> Spara</button>
       <button class="btn-ghost" onclick="deleteGoal()" id="goal-delete-btn" style="width:100%;color:#e8200a;border-color:#e8200a44;background:transparent;font-weight:600;font-size:12px;padding:9px;display:none"><i class="ti ti-trash"></i> Ta bort detta mål</button>
     </div>
+  </div>
+</div>
+
+<!-- ONBOARDING -->
+<div class="ob" id="onboarding">
+  <div class="ob-inner">
+    <div class="ob-top">
+      <button class="btn-sm" id="ob-back" onclick="obBack()" style="background:var(--surface-2);color:var(--text-1)"><i class="ti ti-arrow-left"></i></button>
+      <div class="ob-progress"><div id="ob-progress-bar" style="width:0%"></div></div>
+      <button class="btn-sm" onclick="obClose()" style="background:var(--surface-2);color:var(--text-2)" title="Stäng"><i class="ti ti-x"></i></button>
+    </div>
+    <div id="ob-body" style="display:flex;flex-direction:column;gap:14px"></div>
+    <div class="ob-nav" id="ob-nav"></div>
   </div>
 </div>
 
@@ -1833,7 +1861,7 @@ if(supa){
       hideAuthOverlay();
       renderProfileUser();
       // Tyst auto-load från molnet — om molnet är tomt händer inget
-      loadFromCloud(true);
+      loadFromCloud(true).then(()=>maybeStartOnboarding());
     }else if(event==='SIGNED_OUT'){
       currentUser=null;
       showAuthOverlay();
@@ -5001,6 +5029,12 @@ async function syncToCloud(silent){
         nutrition_log_mode:userProfile.nutritionLogMode||'simple'
       });
       if(error) console.warn('Profile sync failed:',error);
+      // Atletprofil (syfte, mål-upplägg, idrott m.m.) i egen kolumn. Separat anrop så att
+      // vanlig profil-sync fungerar även om migreringen inte körts än.
+      if(userProfile.athlete){
+        const {error:aErr}=await supa.from('profiles').update({athlete_profile:userProfile.athlete}).eq('id',uid);
+        if(aErr) console.warn('Athlete profile sync failed (har migreringen körts?):',aErr.message);
+      }
     }
     // Steg 2: Push training_forms
     if(trainingForms.length){
@@ -5216,7 +5250,8 @@ async function loadFromCloud(silent){
         heightCm:p.height_cm||userProfile.heightCm,
         level:p.level||userProfile.level||'beginner',
         targetSleepHours:p.target_sleep_hours!=null?Number(p.target_sleep_hours):(userProfile.targetSleepHours||8),
-        nutritionLogMode:p.nutrition_log_mode||userProfile.nutritionLogMode||'simple'
+        nutritionLogMode:p.nutrition_log_mode||userProfile.nutritionLogMode||'simple',
+        athlete:(p.athlete_profile&&Object.keys(p.athlete_profile).length)?p.athlete_profile:(userProfile.athlete||null)
       };
     }
     const cloudTfs=tfRes.data||[],cloudExs=exRes.data||[],cloudPts=ptRes.data||[];
@@ -5306,6 +5341,7 @@ async function loadFromCloud(silent){
     // Refresh alla vyer
     renderHomeHero();renderHomeStats();renderStreak();renderPeakScore();renderProgressScore();renderProfileInfo();renderCalendar();renderWeekSchedule();renderPassList();renderExercises();renderGoals();
     renderHomeCoachTip();
+    maybeStartOnboarding();
     if(!silent) setSyncStatus('✓ Hämtat från molnet '+new Date().toLocaleTimeString('sv-SE'),'ok');
     return true;
   }catch(e){
@@ -8103,7 +8139,7 @@ ANVÄNDARENS PROFIL:
 - Namn: ${userProfile.name||'okänt'}${age?`, ${age} år`:''}${userProfile.weightKg?`, ${userProfile.weightKg} kg`:''}${userProfile.heightCm?`, ${userProfile.heightCm} cm`:''}
 - Nivå: ${levelMap[userProfile.level||'beginner']}
 - Peak Score (senaste 7 dagarna): ${score} (${tier.label})
-- Mål: ${goals}
+- Mål: ${goals}${athleteContextLines()}
 - Träningsformer: ${forms}
 - Senaste pass: ${recent}
 - Rutin-loggar senaste dagarna: ${routinesCtx}
@@ -10224,10 +10260,260 @@ renderStreak();
 renderPeakScore();
 renderCalendar();
 renderWeekSchedule();
-checkAuth().then(ok=>{if(ok){renderProfileUser();loadFromCloud(true).then(()=>{ setTimeout(maybeCreateDailySnapshot,3000); });}});
+checkAuth().then(ok=>{if(ok){renderProfileUser();loadFromCloud(true).then(()=>{ maybeStartOnboarding(); setTimeout(maybeCreateDailySnapshot,3000); });}});
 // Hantera ?strava=connected/error i URL:n (efter OAuth-redirect)
 handleStravaRedirect();
 window.addEventListener('load',()=>setTimeout(drawCharts,100));
+
+/* ========== ONBOARDING (fas 1) ========== */
+// Guide i steg för nya användare. Kan köras om från Profil ("Gör om introduktionen").
+// Allt utöver grundprofilen sparas i userProfile.athlete (synkas till profiles.athlete_profile).
+const OB_PURPOSES=[
+  {id:'health',label:'Hälsa & välmående'},
+  {id:'performance',label:'Prestera i min idrott'},
+  {id:'strength',label:'Bli starkare'},
+  {id:'endurance',label:'Bättre kondition'},
+  {id:'weight',label:'Gå ner i vikt'},
+  {id:'muscle',label:'Bygga muskler'},
+  {id:'mobility',label:'Rörlighet'},
+  {id:'rehab',label:'Comeback efter skada'}
+];
+const OB_LEVELS=[
+  {id:'beginner',label:'Nybörjare',desc:'Nytt med träning eller kommer igång efter ett längre uppehåll.'},
+  {id:'intermediate',label:'Mellannivå',desc:'Tränar regelbundet och kan grundövningarna.'},
+  {id:'advanced',label:'Avancerad',desc:'Tränar strukturerat flera gånger i veckan med tydliga mål.'},
+  {id:'elite',label:'Elit',desc:'Elitutövare i en idrott — träningen planeras mot säsong och tävling.'}
+];
+const OB_GOAL_TYPES=[
+  {id:'run',label:'Löptid',icon:'ti-run'},
+  {id:'lift',label:'Lyft (kg)',icon:'ti-barbell'},
+  {id:'reps',label:'Reps',icon:'ti-repeat'},
+  {id:'custom',label:'Eget mål',icon:'ti-target'}
+];
+let ob=null; // {steps,idx,redo,data:{...}}
+
+function obSteps(){
+  // Elit-steg (idrott, AI-intervju) läggs in här i fas 2
+  return ['welcome','about','level','purpose','goals','plan','done'];
+}
+function openOnboarding(redo){
+  const a=userProfile.athlete||{};
+  ob={
+    redo:!!redo,idx:0,steps:obSteps(),
+    data:{
+      name:userProfile.name&&userProfile.name!=='Du'?userProfile.name:'',
+      birthDate:userProfile.birthDate||'',
+      weightKg:userProfile.weightKg||'',
+      heightCm:userProfile.heightCm||'',
+      level:userProfile.level||'',
+      purposeTags:[...(a.purposeTags||[])],
+      purpose:a.purpose||'',
+      daysPerWeek:a.daysPerWeek||null,
+      focusForms:[...(a.focusForms||[])],
+      newGoals:[],
+      goalDraft:{type:'run'}
+    }
+  };
+  document.getElementById('onboarding').classList.add('show');
+  renderOnboarding();
+}
+function obClose(){
+  if(ob&&!ob.redo&&ob.steps[ob.idx]!=='done'){
+    if(!confirm('Hoppa över introduktionen? Du kan göra den senare under Profil.')) return;
+    markOnboarded();
+  }
+  document.getElementById('onboarding').classList.remove('show');
+  ob=null;
+}
+function markOnboarded(){
+  userProfile.athlete={...(userProfile.athlete||{}),onboardedAt:userProfile.athlete?.onboardedAt||new Date().toISOString()};
+  saveState();
+}
+function obSaveField(id,key){ const el=document.getElementById(id); if(el&&ob) ob.data[key]=el.value; }
+function obCollect(){
+  // Läs in fält från aktuellt steg innan vi byter steg
+  const st=ob.steps[ob.idx];
+  if(st==='about'){ obSaveField('ob-name','name'); obSaveField('ob-birth','birthDate'); obSaveField('ob-weight','weightKg'); obSaveField('ob-height','heightCm'); }
+  if(st==='purpose') obSaveField('ob-purpose','purpose');
+}
+function obValidate(){
+  const st=ob.steps[ob.idx], d=ob.data;
+  if(st==='about'&&!String(d.name||'').trim()) return 'Skriv ditt namn';
+  if(st==='level'&&!d.level) return 'Välj en nivå';
+  return null;
+}
+function obNext(){
+  obCollect();
+  const err=obValidate();
+  if(err){ alert(err); return; }
+  if(ob.steps[ob.idx+1]==='done') obFinish();
+  ob.idx=Math.min(ob.idx+1,ob.steps.length-1);
+  renderOnboarding();
+  document.getElementById('onboarding').scrollTop=0;
+}
+function obBack(){
+  if(!ob||ob.idx===0) return;
+  obCollect();
+  ob.idx--;
+  renderOnboarding();
+}
+function obToggle(key,id){
+  obCollect();
+  const arr=ob.data[key]; const i=arr.indexOf(id);
+  if(i>=0) arr.splice(i,1); else arr.push(id);
+  renderOnboarding();
+}
+function obSet(key,val){ obCollect(); ob.data[key]=val; renderOnboarding(); }
+
+function renderOnboarding(){
+  if(!ob) return;
+  const st=ob.steps[ob.idx], d=ob.data, total=ob.steps.length-1;
+  document.getElementById('ob-progress-bar').style.width=Math.round(ob.idx/total*100)+'%';
+  document.getElementById('ob-back').style.visibility=(ob.idx===0||st==='done')?'hidden':'visible';
+  const body=document.getElementById('ob-body'), nav=document.getElementById('ob-nav');
+  const nextBtn=(label)=>`<button class="btn-primary" onclick="obNext()">${label||'Fortsätt'} <i class="ti ti-arrow-right"></i></button>`;
+  let h='';
+  if(st==='welcome'){
+    h=`<div style="font-size:44px;margin-top:20px">🏔️</div>
+      <div class="ob-title">${ob.redo?'Uppdatera din träningsprofil':'Välkommen till Peak Fitness!'}</div>
+      <div class="ob-sub">${ob.redo?'Gå igenom stegen igen — det du redan fyllt i är förifyllt och dina befintliga mål och pass påverkas inte.':'Några snabba frågor så att appen och AI-coachen kan anpassa träningen efter dig. Tar ett par minuter.'}</div>`;
+    nav.innerHTML=nextBtn('Kom igång');
+  }else if(st==='about'){
+    h=`<div class="ob-title">Om dig</div>
+      <div><label class="field-label">Namn</label><input class="field-input" id="ob-name" value="${escapeHtml(String(d.name||''))}" placeholder="Ditt namn"></div>
+      <div><label class="field-label">Födelsedatum</label><input class="field-input" id="ob-birth" type="date" value="${escapeHtml(String(d.birthDate||''))}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="field-label">Vikt kg</label><input class="field-input" id="ob-weight" type="number" min="1" step="0.5" value="${escapeHtml(String(d.weightKg||''))}" placeholder="–"></div>
+        <div><label class="field-label">Längd cm</label><input class="field-input" id="ob-height" type="number" min="1" value="${escapeHtml(String(d.heightCm||''))}" placeholder="–"></div>
+      </div>`;
+    nav.innerHTML=nextBtn();
+  }else if(st==='level'){
+    h=`<div class="ob-title">Var befinner du dig?</div><div class="ob-sub">Styr hur coachen pratar med dig och hur avancerade förslagen blir.</div>`+
+      OB_LEVELS.map(l=>`<button class="ob-opt ${d.level===l.id?'active':''}" onclick="obSet('level','${l.id}')"><div style="flex:1"><div class="ob-opt-t">${l.label}</div><div class="ob-opt-d">${l.desc}</div></div>${d.level===l.id?'<i class="ti ti-circle-check-filled" style="color:var(--accent-1,#e8440a);font-size:20px"></i>':''}</button>`).join('');
+    nav.innerHTML=nextBtn();
+  }else if(st==='purpose'){
+    h=`<div class="ob-title">Vad är syftet med din träning?</div><div class="ob-sub">Välj det som stämmer och berätta gärna mer med egna ord — AI-coachen använder det i alla sina förslag.</div>
+      <div class="chip-row">${OB_PURPOSES.map(p=>`<button class="filter-chip ${d.purposeTags.includes(p.id)?'active':''}" onclick="obToggle('purposeTags','${p.id}')">${p.label}</button>`).join('')}</div>
+      <div><label class="field-label">Med egna ord</label><textarea class="field-input" id="ob-purpose" rows="4" style="resize:vertical;min-height:90px" placeholder="T.ex. 'Jag vill orka leka med barnen och springa Vårruset under 25 min. Har haft ont i ryggen och vill bygga en stark bål.'">${escapeHtml(String(d.purpose||''))}</textarea></div>`;
+    nav.innerHTML=nextBtn();
+  }else if(st==='goals'){
+    const existing=(userGoals||[]);
+    const g=d.goalDraft;
+    const exOpts='<option value="">Ingen koppling (följ upp manuellt)</option>'+Array.from(new Set(exercises.map(e=>e.name))).sort((a,b)=>a.localeCompare(b,'sv')).map(n=>`<option value="${escapeHtml(n)}" ${g.exercise===n?'selected':''}>${escapeHtml(n)}</option>`).join('');
+    let fields='';
+    if(g.type==='run') fields=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div><label class="field-label">Distans km</label><input class="field-input" id="obg-dist" type="number" step="0.1" placeholder="10"></div>
+        <div><label class="field-label">Nu (mm:ss)</label><input class="field-input" id="obg-start" placeholder="52:00"></div>
+        <div><label class="field-label">Mål (mm:ss)</label><input class="field-input" id="obg-target" placeholder="45:00"></div></div>`;
+    else if(g.type==='lift'||g.type==='reps') fields=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="field-label">Nu ${g.type==='lift'?'(kg)':'(reps)'}</label><input class="field-input" id="obg-start" type="number" step="0.5" placeholder="${g.type==='lift'?'80':'8'}"></div>
+        <div><label class="field-label">Mål ${g.type==='lift'?'(kg)':'(reps)'}</label><input class="field-input" id="obg-target" type="number" step="0.5" placeholder="${g.type==='lift'?'100':'15'}"></div></div>`;
+    else fields=`<div><label class="field-label">Mål</label><input class="field-input" id="obg-name" placeholder="T.ex. 'Klara 10 chins' eller 'Gå Vasaloppet'"></div>`;
+    const needsEx=g.type==='lift'||g.type==='reps';
+    h=`<div class="ob-title">Dina mål</div><div class="ob-sub">Konkreta mål, t.ex. "springa 10 km under 45 min" eller "100 kg i bänkpress". Kopplar du målet till en övning följs det upp automatiskt när du loggar pass.</div>
+      ${existing.length?`<div class="field-label" style="margin:0">Mål du redan har</div>`+existing.map(x=>`<div class="ob-goal"><i class="ti ti-target" style="color:${x.color||'#e8440a'}"></i><span style="flex:1">${escapeHtml(x.name)}</span></div>`).join(''):''}
+      ${d.newGoals.length?`<div class="field-label" style="margin:0">Nya mål</div>`+d.newGoals.map((x,i)=>`<div class="ob-goal"><i class="ti ti-target" style="color:var(--accent-3)"></i><span style="flex:1">${escapeHtml(x.name)}${x.trackingMode==='auto'?' <span style="font-size:10px;color:var(--accent-3)">· auto</span>':''}</span><button class="btn-sm" onclick="obRemoveGoal(${i})" style="background:none;color:var(--text-3)"><i class="ti ti-x"></i></button></div>`).join(''):''}
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div class="chip-row">${OB_GOAL_TYPES.map(t=>`<button class="filter-chip ${g.type===t.id?'active':''}" onclick="obGoalType('${t.id}')"><i class="ti ${t.icon}"></i> ${t.label}</button>`).join('')}</div>
+        ${g.type!=='custom'?`<div><label class="field-label">${needsEx?'Övning':'Koppla till övning (valfritt)'}</label><select class="field-input" id="obg-ex" onchange="ob.data.goalDraft.exercise=this.value">${exOpts}</select>${needsEx?'':''}</div>`:''}
+        ${g.type!=='custom'&&needsEx?`<input class="field-input" id="obg-exname" placeholder="…eller skriv övningens namn">`:''}
+        ${fields}
+        <div><label class="field-label">Tidsram (veckor, valfritt)</label><input class="field-input" id="obg-weeks" type="number" min="1" placeholder="12"></div>
+        <button class="btn-sm btn-acc" onclick="obAddGoal()" style="align-self:flex-start"><i class="ti ti-plus"></i> Lägg till mål</button>
+      </div>`;
+    nav.innerHTML=nextBtn(d.newGoals.length||existing.length?'Fortsätt':'Hoppa över');
+  }else if(st==='plan'){
+    h=`<div class="ob-title">Ditt upplägg</div>
+      <div><label class="field-label">Hur många dagar i veckan vill du träna?</label><div class="chip-row">${[1,2,3,4,5,6,7].map(n=>`<button class="filter-chip ${d.daysPerWeek===n?'active':''}" onclick="obSet('daysPerWeek',${n})" style="min-width:40px">${n}</button>`).join('')}</div></div>
+      <div><label class="field-label">Vilka träningsformer vill du fokusera på?</label><div class="chip-row">${(trainingForms||[]).map(f=>`<button class="filter-chip ${d.focusForms.includes(f.name)?'active':''}" onclick="obToggle('focusForms',${escapeHtml(JSON.stringify(f.name))})">${escapeHtml(f.name)}</button>`).join('')}</div></div>`;
+    nav.innerHTML=nextBtn('Spara');
+  }else if(st==='done'){
+    h=`<div style="font-size:44px;margin-top:20px">✅</div>
+      <div class="ob-title">Klart${d.name?', '+escapeHtml(String(d.name).split(' ')[0]):''}!</div>
+      <div class="ob-sub">Din profil är sparad. AI-coachen känner nu till ditt syfte, dina mål och ditt upplägg.</div>
+      <div class="notice">💡 Vill du ha ett första träningsupplägg? Coachen kan föreslå en vecka utifrån det du just berättat — pass kan läggas direkt i ditt schema.</div>`;
+    nav.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;width:100%">
+      <button class="btn-primary" onclick="obAskCoach()"><i class="ti ti-sparkles"></i> Föreslå ett upplägg</button>
+      <button class="btn-ghost" onclick="obClose();navigate('page-home')">Till appen</button></div>`;
+  }
+  body.innerHTML=h;
+}
+function obGoalType(t){ ob.data.goalDraft={type:t,exercise:ob.data.goalDraft.exercise}; renderOnboarding(); }
+function obRemoveGoal(i){ ob.data.newGoals.splice(i,1); renderOnboarding(); }
+function obAddGoal(){
+  const g=ob.data.goalDraft, v=id=>(document.getElementById(id)?.value||'').trim();
+  const weeks=parseInt(v('obg-weeks'))||null;
+  const exName=v('obg-ex')||v('obg-exname');
+  let goal=null;
+  const base={id:crypto.randomUUID(),color:GOAL_COLORS[(userGoals.length+ob.data.newGoals.length)%GOAL_COLORS.length],startDate:todayIso(),targetWeeks:weeks,showOnHome:true};
+  if(g.type==='run'){
+    const dist=v('obg-dist').replace(',','.'), startS=v('obg-start'), targetS=v('obg-target');
+    if(!dist||!targetS){ alert('Fyll i distans och måltid'); return; }
+    const name=`Spring ${dist.replace('.',',')} km under ${targetS}`;
+    const sv=parseTimeString(startS), tv=parseTimeString(targetS);
+    goal=(v('obg-ex')&&sv!=null&&tv!=null)
+      ?{...base,name,trackingMode:'auto',exerciseName:v('obg-ex'),metric:'minTime',startValue:sv,targetValue:tv,current:'',target:metricFormat(tv,'minTime'),progress:0}
+      :{...base,name,trackingMode:'manual',current:startS,target:targetS,progress:0};
+  }else if(g.type==='lift'||g.type==='reps'){
+    const sv=parseFloat(v('obg-start').replace(',','.')), tv=parseFloat(v('obg-target').replace(',','.'));
+    if(!exName||isNaN(tv)){ alert('Välj övning och fyll i målvärde'); return; }
+    const metric=g.type==='lift'?'maxWeight':'maxReps';
+    const name=g.type==='lift'?`${exName} ${fmtNum(tv)} kg`:`${fmtNum(tv)} reps ${exName}`;
+    const inBank=exercises.some(e=>e.name===exName);
+    goal=(inBank&&!isNaN(sv))
+      ?{...base,name,trackingMode:'auto',exerciseName:exName,metric,startValue:sv,targetValue:tv,current:'',target:metricFormat(tv,metric),progress:0}
+      :{...base,name,trackingMode:'manual',current:isNaN(sv)?'':String(sv),target:String(tv),progress:0};
+  }else{
+    const name=v('obg-name');
+    if(!name){ alert('Skriv ditt mål'); return; }
+    goal={...base,name,trackingMode:'manual',current:'',target:'',progress:0};
+  }
+  ob.data.newGoals.push(goal);
+  ob.data.goalDraft={type:g.type};
+  renderOnboarding();
+}
+function obFinish(){
+  const d=ob.data;
+  userProfile.name=String(d.name||'').trim()||userProfile.name||'Du';
+  userProfile.birthDate=d.birthDate||null;
+  if(d.birthDate) userProfile.age=calcAge(d.birthDate);
+  userProfile.weightKg=d.weightKg?parseFloat(d.weightKg):null;
+  userProfile.heightCm=d.heightCm?parseFloat(d.heightCm):null;
+  userProfile.level=d.level||'beginner';
+  userProfile.athlete={
+    ...(userProfile.athlete||{}),
+    purposeTags:d.purposeTags,purpose:String(d.purpose||'').trim(),
+    daysPerWeek:d.daysPerWeek,focusForms:d.focusForms,
+    onboardedAt:userProfile.athlete?.onboardedAt||new Date().toISOString(),
+    updatedAt:new Date().toISOString()
+  };
+  d.newGoals.forEach(g=>userGoals.push(g));
+  d.newGoals=[];
+  saveState();
+  renderProfileInfo(); renderProfileUser(); renderHomeHero(); renderGoals();
+}
+function obAskCoach(){
+  obClose();
+  navigate('page-coach');
+  coachSend('Jag har precis fyllt i min profil. Föreslå ett första veckoupplägg utifrån mitt syfte, mina mål och hur många dagar jag vill träna. Ge mig dagens pass som ett komplett pass jag kan lägga in i schemat.');
+}
+// Rader till coachens system-prompt
+function athleteContextLines(){
+  const a=userProfile.athlete; if(!a) return '';
+  const tags=(a.purposeTags||[]).map(id=>OB_PURPOSES.find(p=>p.id===id)?.label).filter(Boolean).join(', ');
+  let out='';
+  if(tags||a.purpose) out+=`\n- Syfte med träningen: ${[tags,a.purpose].filter(Boolean).join(' — ')}`;
+  if(a.daysPerWeek) out+=`\n- Vill träna ${a.daysPerWeek} dagar/vecka`;
+  if(a.focusForms&&a.focusForms.length) out+=`\n- Fokus på träningsformer: ${a.focusForms.join(', ')}`;
+  return out;
+}
+// Visa automatiskt för nya användare: ingen onboarding gjord och inga loggade pass
+function maybeStartOnboarding(){
+  if(!currentUser||ob) return;
+  if(userProfile.athlete?.onboardedAt) return;
+  if((workoutHistory||[]).length) return;
+  openOnboarding(false);
+}
 
 /* ========== AUTO-UPPDATERING ========== */
 // Installerade appen (PWA) på mobilen laddas sällan om — den väcks bara från
