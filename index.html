@@ -599,6 +599,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <span>AI-coach</span>
     <button class="btn-sm" onclick="clearCoachChat()" style="background:var(--surface-2);color:var(--text-2);font-size:11px" title="Rensa konversationen"><i class="ti ti-eraser"></i> Rensa</button>
   </div>
+  <a href="/alpin-ai" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:0.5px solid var(--border-md);color:var(--text-1);text-decoration:none"><i class="ti ti-ski-jumping" style="font-size:22px;color:var(--accent-4)"></i><span style="flex:1;display:flex;flex-direction:column"><b style="font-size:14px">Alpin videoanalys</b><span style="font-size:12px;color:var(--text-2)">Prototyp: ladda upp en skidfilm och få feedback</span></span><i class="ti ti-chevron-right" style="color:var(--text-3)"></i></a>
   <div id="coach-active-banner" style="display:none"></div>
   <div id="coach-messages" style="display:flex;flex-direction:column;gap:10px"></div>
   <div class="coach-input-row"><button class="coach-send" id="coach-mic-btn" onclick="toggleCoachMic()" title="Spela in röst" style="background:var(--surface-2);color:var(--text-1)"><i class="ti ti-microphone"></i></button><input class="coach-input" id="coach-text" placeholder="Fråga din coach..." onkeydown="if(event.key==='Enter'){event.preventDefault();coachSend();}"><button class="coach-send" id="coach-send-btn" onclick="coachSend()"><i class="ti ti-arrow-up"></i></button></div>

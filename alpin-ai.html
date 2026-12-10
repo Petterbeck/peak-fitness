@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI-coach Alpin – Peak Fitness</title>
+<meta name="theme-color" content="#e8440a">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<style>
+:root{--bg:#f7f7f4;--surface:#fff;--s2:#f0f0ec;--t1:#13120e;--t2:#68655c;--line:rgba(19,18,14,.09);--line2:rgba(19,18,14,.16);--accent:#e8440a;--accent-ink:#a3300a;--accent-bg:#fde8df;--ai:#3f37b8;--ai-bg:#e7e5fb;--ok:#0a6b4f;--ok-bg:#e6f5ef;--warn:#7a5200;--warn-bg:#fdf1d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--t1)}
+.app{max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 60px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px}
+h1{margin:2px 0 0;font-size:25px;font-weight:800;letter-spacing:-.4px}
+h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2)}
+.kicker{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ai)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--t2)}
+select,input[type=text],textarea{font:inherit;font-size:15px;color:var(--t1);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.btn{font:inherit;font-weight:800;font-size:15px;border:none;border-radius:999px;min-height:48px;padding:0 18px;cursor:pointer}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-ai{background:var(--ai);color:#fff}
+.btn-ghost{background:#fff;color:var(--t1);border:1px solid var(--line2)}
+.btn:disabled{opacity:.45;cursor:default}
+.small{font-size:12px;color:var(--t2);margin:0}
+.muted{color:var(--t2)}
+.file-drop{border:1.5px dashed var(--line2);border-radius:12px;padding:16px;text-align:center;cursor:pointer;font-weight:700;font-size:14px;background:#fbfbf9}
+video{width:100%;border-radius:12px;background:#000;max-height:260px}
+.frames{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.frames figure{margin:0;flex:none;width:86px;display:flex;flex-direction:column;gap:2px}
+.frames img{width:86px;height:58px;object-fit:cover;border-radius:6px;display:block;cursor:pointer;border:2px solid transparent}
+.frames img.hl{border-color:var(--accent)}
+.frames figcaption{font-size:10px;color:var(--t2);text-align:center}
+.score{display:flex;gap:14px;align-items:center}
+.score b{flex:none;width:66px;height:66px;border-radius:16px;background:var(--ai-bg);color:var(--ai);font-size:27px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.fp{gap:6px}
+.fp-head{display:flex;gap:10px;align-items:baseline}
+.fp-n{font-size:16px;font-weight:800;color:var(--ai)}
+.fp-title{flex:1;font-size:15px;font-weight:700}
+.tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag-ai{background:var(--ai-bg);color:var(--ai)}.tag-coach{background:var(--accent-bg);color:var(--accent-ink)}.tag-jag{background:var(--ok-bg);color:var(--ok)}
+.p{margin:0;font-size:14px;line-height:1.4}
+.cue{margin:0;font-size:14px;font-weight:700;color:var(--ai)}
+.fb{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fb button{font:inherit;font-size:12px;font-weight:700;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--t1);cursor:pointer}
+.fb button.on{background:var(--ai);border-color:var(--ai);color:#fff}
+.bar{height:6px;border-radius:999px;background:var(--s2)}.bar i{display:block;height:6px;border-radius:999px;background:var(--ai)}
+.cat{display:flex;flex-direction:column;gap:5px;padding:10px 0;border-top:1px solid var(--line)}
+.cat:first-of-type{border-top:none}
+.cat-head{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+ul.list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:14px}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
+.err{background:#fde3e3;color:#8a1c1c;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
+.loading{display:flex;gap:12px;align-items:center}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--ai-bg);border-top-color:var(--ai);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hist button{all:unset;display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;width:100%}
+.hist button:first-of-type{border-top:none}
+.hist .d{width:40px;height:40px;border-radius:10px;background:var(--accent-bg);color:var(--accent-ink);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.big-frame{width:100%;border-radius:12px}
+.hidden{display:none!important}
+a{color:#cc3d08}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <p class="kicker">Peak Fitness · Alpin</p>
+      <h1>AI-coach</h1>
+    </div>
+    <a href="/" class="small" style="font-weight:700;text-decoration:none">Till appen</a>
+  </header>
+
+  <div id="login-msg" class="warn hidden">Du behöver vara inloggad i Peak Fitness. <a href="/">Logga in</a> och öppna sedan den här sidan igen.</div>
+
+  <!-- 1. Underlag -->
+  <section id="form-view" class="card">
+    <h2>Ny videoanalys</h2>
+    <div class="row">
+      <label>Disciplin
+        <select id="f-disciplin"><option>GS</option><option>SL</option><option>SG</option><option>DH</option><option>Fri åkning</option></select>
+      </label>
+      <label>Nivå
+        <select id="f-niva"><option>Nybörjare</option><option>Medel</option><option selected>Avancerad</option><option>Elit</option></select>
+      </label>
+    </div>
+    <div class="row">
+      <label>Ålder
+        <select id="f-alder"><option>Under 11</option><option>11–13</option><option>14–16</option><option selected>17–20</option><option>21+</option></select>
+      </label>
+      <label>Kameravinkel
+        <select id="f-vinkel"><option>Framifrån</option><option selected>Snett framifrån</option><option>Från sidan</option><option>Bakifrån</option><option>Följefilm (bakom åkaren)</option></select>
+      </label>
+    </div>
+    <label>Mitt fokus just nu
+      <input type="text" id="f-akarens" placeholder="t.ex. tidig kantning ovanför porten">
+    </label>
+    <label>Coachens fokus just nu
+      <input type="text" id="f-coachens" placeholder="t.ex. stilla överkropp">
+    </label>
+    <label>Fråga eller kommentar (valfritt)
+      <textarea id="f-kommentar" placeholder="t.ex. Varför tappar jag fart i vänstersvängarna?"></textarea>
+    </label>
+
+    <input type="file" id="f-video" accept="video/*" class="hidden">
+    <button type="button" class="file-drop" id="pick-video">Välj eller filma video<br><span class="small">5–20 s med flera svängar är bäst · max 90 s · stilla kamera</span></button>
+    <video id="preview" class="hidden" playsinline muted controls preload="auto"></video>
+    <div id="window-ctl" class="hidden">
+      <label>Analysera från (s) <input type="range" id="f-start" min="0" max="0" step="0.5" value="0"></label>
+      <p class="small" id="window-txt"></p>
+    </div>
+    <div id="frames-wrap" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+      <p class="small" id="frames-txt"></p>
+      <div class="frames" id="frames"></div>
+    </div>
+    <button class="btn btn-ai" id="analyze" disabled>Analysera åkningen</button>
+    <p class="small">Filmen lämnar inte telefonen: bara stillbilder skickas till AI-coachen. Analysen tar ungefär en halv till en minut.</p>
+  </section>
+
+  <section id="loading" class="card hidden"><div class="loading"><span class="spin"></span><div><b>AI-coachen tittar på din åkning…</b><p class="small" id="loading-txt">Det tar ungefär en halv till en minut.</p></div></div></section>
+  <div id="error" class="err hidden"></div>
+
+  <!-- 2. Resultat -->
+  <div id="result" class="hidden" style="display:flex;flex-direction:column;gap:12px"></div>
+
+  <!-- 3. Historik -->
+  <section class="card hist" id="history-card">
+    <h2>Tidigare analyser</h2>
+    <div id="history"></div>
+  </section>
+</div>
+
+<script>
+const STORE = 'peak_alpin_analyser';
+const PREFS = 'peak_alpin_prefs';
+const MAX_FRAMES = 20, MAX_WINDOW = 90, LONG_EDGE = 960, MAX_PAYLOAD = 4_000_000;
+const $ = (id) => document.getElementById(id);
+let supa = null, frames = [], videoUrl = null, currentId = null;
+
+// ---------- små hjälpare ----------
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const sek = (t) => (Math.round(t * 10) / 10).toFixed(1).replace('.', ',') + ' s';
+const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } };
+const save = (list) => localStorage.setItem(STORE, JSON.stringify(list.slice(0, 50)));
+const show = (el, on) => el.classList.toggle('hidden', !on);
+
+// ---------- inloggning ----------
+async function initAuth() {
+  try {
+    supa = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.anonKey);
+    const { data: { session } } = await supa.auth.getSession();
+    show($('login-msg'), !session);
+  } catch (e) { show($('login-msg'), true); }
+}
+
+// ---------- inställningar ----------
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
+    for (const k of ['disciplin', 'niva', 'alder', 'vinkel', 'akarens', 'coachens']) if (p[k]) $('f-' + k).value = p[k];
+  } catch {}
+}
+function savePrefs() {
+  const p = {};
+  for (const k of ['disciplin', 'niva', 'alder', 'vinkel', 'akarens', 'coachens']) p[k] = $('f-' + k).value;
+  localStorage.setItem(PREFS, JSON.stringify(p));
+}
+
+// ---------- video → stillbilder ----------
+$('pick-video').addEventListener('click', () => $('f-video').click());
+$('f-video').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = URL.createObjectURL(file);
+  const v = $('preview');
+  v.src = videoUrl;
+  show(v, true);
+  $('pick-video').firstChild.textContent = 'Byt video';
+  await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = () => j(new Error('Videon gick inte att läsa')); }).catch(err => fail(err.message));
+  const dur = v.duration || 0;
+  const ctl = $('f-start');
+  ctl.max = Math.max(0, dur - MAX_WINDOW).toFixed(1);
+  ctl.value = 0;
+  show($('window-ctl'), dur > MAX_WINDOW);
+  await extract();
+});
+$('f-start').addEventListener('change', extract);
+
+function seek(v, t) {
+  return new Promise((resolve) => {
+    const done = () => { v.removeEventListener('seeked', done); resolve(); };
+    v.addEventListener('seeked', done);
+    v.currentTime = Math.min(Math.max(t, 0), Math.max(0, v.duration - 0.05));
+  });
+}
+
+async function extract() {
+  const v = $('preview');
+  const dur = v.duration || 0;
+  if (!dur) return;
+  const start = Number($('f-start').value) || 0;
+  const end = Math.min(dur, start + MAX_WINDOW);
+  const span = end - start;
+  $('window-txt').textContent = `Analyserar ${sek(start)} – ${sek(end)} av ${sek(dur)}`;
+  const n = Math.max(6, Math.min(MAX_FRAMES, Math.round(span * 2)));
+  const scale = Math.min(1, LONG_EDGE / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * scale);
+  c.height = Math.round(v.videoHeight * scale);
+  const ctx = c.getContext('2d');
+  frames = [];
+  $('analyze').disabled = true;
+  $('frames').replaceChildren();
+  show($('frames-wrap'), true);
+  $('frames-txt').textContent = 'Plockar ut stillbilder…';
+  for (let i = 0; i < n; i++) {
+    const t = start + (span * (i + 0.5)) / n;
+    await seek(v, t);
+    ctx.drawImage(v, 0, 0, c.width, c.height);
+    frames.push({ t, url: c.toDataURL('image/jpeg', 0.72) });
+  }
+  // Håll hela anropet under Vercels gräns (~4,5 MB)
+  let q = 0.72;
+  while (frames.reduce((s, f) => s + f.url.length, 0) > MAX_PAYLOAD && q > 0.4) {
+    q -= 0.1;
+    for (const f of frames) {
+      const img = new Image(); img.src = f.url; await img.decode();
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      f.url = c.toDataURL('image/jpeg', q);
+    }
+  }
+  renderFrames($('frames'), frames, []);
+  $('frames-txt').textContent = `${frames.length} stillbilder skickas till AI-coachen`;
+  $('analyze').disabled = false;
+  v.currentTime = start;
+}
+
+function renderFrames(el, list, highlight) {
+  el.replaceChildren(...list.map((f, i) => h('figure', {},
+    h('img', { src: f.url, alt: `Bild ${i + 1}, ${sek(f.t)}`, class: highlight.includes(i + 1) ? 'hl' : '', onclick: () => { const v = $('preview'); if (v.src) { v.currentTime = f.t; v.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } }),
+    h('figcaption', {}, `${i + 1} · ${sek(f.t)}`))));
+}
+
+// ---------- analys ----------
+function previousFor(disciplin) {
+  const prev = load().find(a => a.info.disciplin === disciplin);
+  if (!prev) return '';
+  const fb = prev.analys.fokuspunkter.map((p, i) => `${i + 1}. ${p.rubrik}${prev.feedback?.[i] ? ` (åkaren: ${prev.feedback[i]})` : ''}`).join('; ');
+  return `${new Date(prev.datum).toLocaleDateString('sv-SE')}: betyg ${prev.analys.helhetsbetyg}. ${prev.analys.sammanfattning} Fokuspunkter: ${fb}`;
+}
+
+$('analyze').addEventListener('click', async () => {
+  show($('error'), false);
+  if (!frames.length) return;
+  const { data: { session } } = supa ? await supa.auth.getSession() : { data: {} };
+  if (!session) { show($('login-msg'), true); return fail('Du är inte inloggad.'); }
+  savePrefs();
+  const info = {
+    disciplin: $('f-disciplin').value, niva: $('f-niva').value, alder: $('f-alder').value, vinkel: $('f-vinkel').value,
+    akarens_fokus: $('f-akarens').value.trim(), coachens_fokus: $('f-coachens').value.trim(), kommentar: $('f-kommentar').value.trim(),
+    langd_s: Math.min($('preview').duration, MAX_WINDOW)
+  };
+  info.tidigare = previousFor(info.disciplin);
+  $('analyze').disabled = true;
+  show($('loading'), true);
+  show($('result'), false);
+  const t0 = Date.now();
+  const tick = setInterval(() => { $('loading-txt').textContent = `${Math.round((Date.now() - t0) / 1000)} s · det tar ungefär en halv till en minut.`; }, 1000);
+  try {
+    const res = await fetch('/api/alpin-analys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify({ info, bilder: frames.map(f => ({ t: f.t, data: f.url.split(',')[1] })) })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Fel från servern (${res.status})`);
+    const thumbs = frames.map(f => ({ t: f.t, url: shrink(f.url) }));
+    const entry = { id: String(Date.now()), datum: new Date().toISOString(), info, analys: data.analys, feedback: {}, thumbs: await Promise.all(thumbs.map(x => x.url.then(u => ({ t: x.t, url: u })))) };
+    const list = load(); list.unshift(entry);
+    try { save(list); } catch { entry.thumbs = []; save(list); }
+    renderResult(entry, frames);
+    renderHistory();
+  } catch (e) {
+    fail(e.message === 'Failed to fetch' ? 'Ingen kontakt med servern. Kontrollera nätet och försök igen.' : e.message);
+  } finally {
+    clearInterval(tick);
+    show($('loading'), false);
+    $('analyze').disabled = false;
+  }
+});
+
+async function shrink(url) {
+  const img = new Image(); img.src = url; await img.decode();
+  const c = document.createElement('canvas'); const s = 160 / Math.max(img.width, img.height);
+  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.6);
+}
+
+function fail(msg) { const e = $('error'); e.textContent = msg; show(e, true); }
+
+// ---------- resultat ----------
+function setFeedback(id, i, val) {
+  const list = load(); const a = list.find(x => x.id === id); if (!a) return;
+  a.feedback[i] = a.feedback[i] === val ? undefined : val; save(list);
+  return a;
+}
+
+function renderResult(entry, liveFrames) {
+  currentId = entry.id;
+  const a = entry.analys, el = $('result');
+  const pics = liveFrames || entry.thumbs || [];
+  const tagFor = (k) => k === 'Åkarens fokus' ? 'tag tag-jag' : k === 'Coachens fokus' ? 'tag tag-coach' : 'tag tag-ai';
+  const nodes = [];
+  nodes.push(h('section', { class: 'card' },
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('h2', {}, 'Analys'), h('span', { class: 'small' }, `${entry.info.disciplin} · ${new Date(entry.datum).toLocaleDateString('sv-SE')}`)),
+    h('div', { class: 'score' }, h('b', {}, a.helhetsbetyg), h('p', { class: 'p', style: 'font-weight:600' }, a.sammanfattning)),
+    a.framsteg ? h('p', { class: 'small', style: 'color:var(--ok);font-weight:700' }, a.framsteg) : null));
+  if (!a.filmkvalitet.tillracklig || a.filmkvalitet.kommentar) nodes.push(h('div', { class: a.filmkvalitet.tillracklig ? 'card' : 'warn' }, h('p', { class: 'p' }, (a.filmkvalitet.tillracklig ? 'Om filmen: ' : 'Filmen räcker inte för en full analys: ') + a.filmkvalitet.kommentar)));
+  if (a.sakerhet?.length) nodes.push(h('div', { class: 'err' }, h('b', {}, 'Skaderisk att se upp med'), h('ul', { class: 'list', style: 'margin-top:6px' }, a.sakerhet.map(s => h('li', {}, s)))));
+  if (pics.length) { const strip = h('div', { class: 'frames' }); renderFrames(strip, pics, []); nodes.push(h('section', { class: 'card' }, h('h2', {}, 'Bilderna AI-coachen såg'), strip)); }
+  if (a.fokuspunkter.length) nodes.push(h('h2', { style: 'padding:4px 4px 0' }, 'Fokuspunkter'));
+  a.fokuspunkter.forEach((p, i) => {
+    const fbRow = h('div', { class: 'fb' }, h('span', { class: 'small' }, 'Stämmer?'));
+    for (const val of ['Stämmer', 'Delvis', 'Fel']) {
+      const b = h('button', { type: 'button', class: entry.feedback?.[i] === val ? 'on' : '' }, val);
+      b.addEventListener('click', () => { const upd = setFeedback(entry.id, i, val); if (upd) { entry.feedback = upd.feedback; [...fbRow.querySelectorAll('button')].forEach(x => x.classList.toggle('on', x.textContent === entry.feedback[i])); } });
+      fbRow.append(b);
+    }
+    const times = (p.bilder || []).filter(n => pics[n - 1]).map(n => `bild ${n} (${sek(pics[n - 1].t)})`).join(', ');
+    nodes.push(h('section', { class: 'card fp' },
+      h('div', { class: 'fp-head' }, h('span', { class: 'fp-n' }, i + 1), h('span', { class: 'fp-title' }, p.rubrik), h('span', { class: tagFor(p.kalla) }, p.kalla)),
+      h('p', { class: 'p' }, p.vad_som_hander),
+      h('p', { class: 'p muted' }, p.varfor_det_kostar),
+      h('p', { class: 'cue' }, '”' + p.cue + '”'),
+      h('p', { class: 'small' }, p.delomrade + (times ? ' · ' + times : '')),
+      fbRow));
+  });
+  if (a.styrkor.length) nodes.push(h('section', { class: 'card' }, h('h2', {}, 'Styrkor'), h('ul', { class: 'list' }, a.styrkor.map(s => h('li', {}, s)))));
+  const cats = a.delomraden.filter(c => c.namn !== 'Fartgrenar' || c.bedomd);
+  if (cats.length) nodes.push(h('section', { class: 'card', style: 'gap:0' }, h('h2', { style: 'padding-bottom:6px' }, 'Delområden'), cats.map(c => h('div', { class: 'cat' },
+    h('div', { class: 'cat-head' }, h('span', {}, c.namn), h('span', { class: c.bedomd ? '' : 'muted' }, c.bedomd ? `${c.score}/100` : 'Inte bedömt')),
+    c.bedomd ? h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(0, Math.min(100, c.score))}%` })) : null,
+    h('p', { class: 'small' }, c.kommentar)))));
+  if (a.ovningar.length) nodes.push(h('section', { class: 'card' }, h('h2', {}, 'Föreslagna övningar'), a.ovningar.map(o => h('div', { style: 'display:flex;flex-direction:column;gap:2px;padding-top:4px' },
+    h('b', { style: 'font-size:14px' }, o.namn), h('p', { class: 'p muted' }, o.beskrivning), h('p', { class: 'small' }, `${o.dos}${o.for_fokuspunkt ? ' · fokuspunkt ' + o.for_fokuspunkt : ''}`)))));
+  if (a.fyskoppling.length) nodes.push(h('section', { class: 'card' }, h('h2', {}, 'Koppling till fysträning'), h('ul', { class: 'list' }, a.fyskoppling.map(f => h('li', {}, h('b', {}, f.fel + ': '), f.traning)))));
+  nodes.push(h('section', { class: 'card' },
+    h('p', { class: 'small' }, 'AI-coachen är ett stöd, inte sista ordet. Stäm av fokuspunkterna med din coach.'),
+    h('button', { class: 'btn btn-primary', type: 'button', onclick: () => shareWithCoach(entry.id) }, 'Dela med coach')));
+  el.replaceChildren(...nodes);
+  show(el, true);
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function shareWithCoach(id) {
+  const e = load().find(x => x.id === id); if (!e) return;
+  const a = e.analys;
+  const text = [`AI-analys ${e.info.disciplin}, ${new Date(e.datum).toLocaleDateString('sv-SE')} – betyg ${a.helhetsbetyg}/100`, a.sammanfattning, '',
+    ...a.fokuspunkter.map((p, i) => `${i + 1}. ${p.rubrik} – ${p.cue}${e.feedback?.[i] ? ` (jag: ${e.feedback[i]})` : ''}`), '',
+    'Övningar: ' + a.ovningar.map(o => `${o.namn} (${o.dos})`).join('; ')].join('\n');
+  try {
+    if (navigator.share) await navigator.share({ title: 'AI-analys av min åkning', text });
+    else { await navigator.clipboard.writeText(text); alert('Kopierat – klistra in i ett meddelande till din coach.'); }
+  } catch {}
+}
+
+function renderHistory() {
+  const list = load();
+  show($('history-card'), list.length > 0);
+  $('history').replaceChildren(...list.map(e => h('button', { type: 'button', onclick: () => renderResult(e) },
+    h('span', { class: 'd' }, e.info.disciplin.slice(0, 3)),
+    h('span', { style: 'flex:1;display:flex;flex-direction:column' }, h('b', { style: 'font-size:14px' }, new Date(e.datum).toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' })), h('span', { class: 'small' }, e.analys.fokuspunkter[0]?.rubrik || '')),
+    h('b', {}, e.analys.helhetsbetyg))));
+}
+
+loadPrefs();
+renderHistory();
+initAuth();
+</script>
+</body>
+</html>
