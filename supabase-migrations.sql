@@ -389,3 +389,9 @@ notify pgrst, 'reload schema';
 -- ============================================================
 -- KLART! Hela schemat är på plats.
 -- ============================================================
+
+-- ------------------------------------------------------------
+-- ATLETPROFIL (2026-12): syfte, upplägg, idrott, AI-intervju, block m.m.
+-- Allt som JSON så att nya fält inte kräver nya migreringar.
+-- ------------------------------------------------------------
+alter table public.profiles add column if not exists athlete_profile jsonb default '{}'::jsonb;
