@@ -140,6 +140,14 @@ Login-sidan har en "Installera app"-knapp:
 5. Konfigurera Custom SMTP + email-templates
 6. Återställ användarna via `Återställ från fil` i appen
 
+## AI-coach Alpin (prototyp)
+
+- **Sida:** `/alpin-ai` (`alpin-ai.html`), länkad från Coach-fliken. Fristående sida som delar inloggning med appen.
+- **Flöde:** webbläsaren plockar ut 6–20 stillbilder ur filmen (max 90 s, 960 px, JPEG) och skickar bara bilderna till `/api/alpin-analys`. Filmen lämnar inte telefonen.
+- **Server:** `api/alpin-analys.js` kontrollerar Supabase-JWT, bygger prompten från kunskapsbanken i `api/_alpin-kunskap.js` och anropar `claude-opus-5-5` med strukturerad JSON (`output_config.format`). Timeout 60 s (`vercel.json`).
+- **Lagring:** analyser och åkarens svar (Stämmer/Delvis/Fel) sparas än så länge bara i `localStorage` (`peak_alpin_analyser`). Senaste analysen på samma disciplin skickas med för att jämföra framsteg.
+- **Kunskapsbank:** `docs/alpin/AI-KUNSKAPSBANK.md` är källan; håll `api/_alpin-kunskap.js` i takt med den.
+
 ## Git-flow
 
 Erik är på Petterbeck-konto (Windows Credential Manager cachar det).

@@ -20,6 +20,9 @@
     },
     "api/strava/import.js": {
       "maxDuration": 20
+    },
+    "api/alpin-analys.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
