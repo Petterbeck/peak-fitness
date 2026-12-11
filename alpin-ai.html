@@ -190,10 +190,13 @@ $('f-video').addEventListener('change', async (e) => {
   if (videoUrl) URL.revokeObjectURL(videoUrl);
   videoUrl = URL.createObjectURL(file);
   const v = $('preview');
+  show($('error'), false);
+  const meta = waitFor(v, 'loadedmetadata', 15000);
   v.src = videoUrl;
+  v.load();
   show(v, true);
   $('pick-video').firstChild.textContent = 'Byt video';
-  await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = () => j(new Error('Videon gick inte att läsa')); }).catch(err => fail(err.message));
+  if (!(await meta) && !(v.readyState >= 1)) return fail('Videon gick inte att läsa. Prova en annan film, eller filma om i kamerans vanliga läge.');
   const dur = v.duration || 0;
   const ctl = $('f-start');
   ctl.max = Math.max(0, dur - MAX_WINDOW).toFixed(1);
@@ -203,11 +206,51 @@ $('f-video').addEventListener('change', async (e) => {
 });
 $('f-start').addEventListener('change', extract);
 
-function seek(v, t) {
+// Väntar på en händelse, men aldrig längre än ms. Svarar true om den kom.
+function waitFor(el, ev, ms) {
   return new Promise((resolve) => {
-    const done = () => { v.removeEventListener('seeked', done); resolve(); };
-    v.addEventListener('seeked', done);
-    v.currentTime = Math.min(Math.max(t, 0), Math.max(0, v.duration - 0.05));
+    const done = (ok) => { clearTimeout(timer); el.removeEventListener(ev, on); el.removeEventListener('error', off); resolve(ok); };
+    const on = () => done(true), off = () => done(false);
+    const timer = setTimeout(() => done(false), ms);
+    el.addEventListener(ev, on);
+    el.addEventListener('error', off);
+  });
+}
+
+// iPhone/Safari laddar inte bilddata förrän videon har spelats en gång,
+// och utan bilddata kommer aldrig 'seeked'. Spela därför kort, tyst, först.
+async function primeVideo(v) {
+  if (v.readyState >= 2) return;
+  v.muted = true;
+  const loaded = waitFor(v, 'loadeddata', 5000);
+  try { await v.play(); } catch {}
+  v.pause();
+  await loaded;
+}
+
+async function seek(v, t) {
+  const target = Math.min(Math.max(t, 0), Math.max(0, v.duration - 0.05));
+  if (Math.abs(v.currentTime - target) < 0.01) return true;
+  const ok = waitFor(v, 'seeked', 4000);
+  v.currentTime = target;
+  const seeked = await ok;
+  // Ge Safari en bildruta att rita upp efter hoppet
+  if (v.requestVideoFrameCallback) await Promise.race([new Promise(r => v.requestVideoFrameCallback(() => r())), new Promise(r => setTimeout(r, 300))]);
+  return seeked;
+}
+
+// Reserv om hopp i filmen inte fungerar: spela upp och fånga bilderna i farten.
+function captureByPlaying(v, times, grab) {
+  return new Promise((resolve) => {
+    let i = 0;
+    const stop = () => { v.pause(); v.removeEventListener('timeupdate', tick); v.removeEventListener('ended', stop); clearTimeout(guard); resolve(i); };
+    const tick = () => { while (i < times.length && v.currentTime >= times[i]) { grab(times[i], i); i++; } if (i >= times.length) stop(); };
+    const guard = setTimeout(stop, (times.at(-1) - times[0] + 15) * 1000);
+    v.addEventListener('timeupdate', tick);
+    v.addEventListener('ended', stop);
+    v.muted = true;
+    v.currentTime = Math.max(0, times[0] - 0.2);
+    v.play().catch(stop);
   });
 }
 
@@ -230,11 +273,31 @@ async function extract() {
   $('frames').replaceChildren();
   show($('frames-wrap'), true);
   $('frames-txt').textContent = 'Plockar ut stillbilder…';
-  for (let i = 0; i < n; i++) {
-    const t = start + (span * (i + 0.5)) / n;
-    await seek(v, t);
+  const times = Array.from({ length: n }, (_, i) => start + (span * (i + 0.5)) / n);
+  const grab = (t) => {
     ctx.drawImage(v, 0, 0, c.width, c.height);
     frames.push({ t, url: c.toDataURL('image/jpeg', 0.72) });
+    $('frames-txt').textContent = `Plockar ut stillbilder… ${frames.length}/${n}`;
+  };
+  try {
+    await primeVideo(v);
+    let failed = 0;
+    for (const t of times) {
+      if (await seek(v, t)) grab(t);
+      else if (++failed >= 2) break;
+    }
+    if (frames.length < n) {
+      // Hopp i filmen fungerade inte (vanligt i Safari): spela upp och fånga i farten
+      frames = [];
+      $('frames-txt').textContent = 'Spelar upp filmen och plockar ut stillbilder…';
+      await captureByPlaying(v, times, grab);
+    }
+  } catch (err) {
+    console.warn('extract', err);
+  }
+  if (frames.length < 4) {
+    show($('frames-wrap'), false);
+    return fail('Det gick inte att plocka ut bilder ur filmen. Prova en kortare film, eller öppna sidan i Safari i stället för i en app.');
   }
   // Håll hela anropet under Vercels gräns (~4,5 MB)
   let q = 0.72;
