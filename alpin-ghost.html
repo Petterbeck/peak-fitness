@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Spökåk – Peak Fitness Alpin</title>
+<meta name="theme-color" content="#e8440a">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+:root{--bg:#f7f7f4;--surface:#fff;--s2:#f0f0ec;--t1:#13120e;--t2:#68655c;--line:rgba(19,18,14,.09);--line2:rgba(19,18,14,.16);--accent:#e8440a;--accent-ink:#a3300a;--accent-bg:#fde8df;--ai:#3f37b8;--ai-bg:#e7e5fb;--ok:#0a6b4f;--ok-bg:#e6f5ef;--warn:#7a5200;--warn-bg:#fdf1d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--t1)}
+.app{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 60px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px}
+h1{margin:2px 0 0;font-size:25px;font-weight:800;letter-spacing:-.4px}
+h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2)}
+.kicker{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ai)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--t2)}
+select{font:inherit;font-size:15px;color:var(--t1);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;min-height:42px;width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:800;font-size:15px;border:none;border-radius:999px;min-height:48px;padding:0 18px;cursor:pointer}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-ai{background:var(--ai);color:#fff}
+.btn-ghost{background:#fff;color:var(--t1);border:1px solid var(--line2)}
+.btn:disabled{opacity:.45;cursor:default}
+.small{font-size:12px;color:var(--t2);margin:0;line-height:1.4}
+.p{margin:0;font-size:14px;line-height:1.45}
+.pick{border:1.5px dashed var(--line2);border-radius:12px;padding:12px;text-align:left;cursor:pointer;font:inherit;font-weight:700;font-size:14px;background:#fbfbf9;color:var(--t1);display:flex;gap:10px;align-items:center;min-height:64px;width:100%}
+.pick.set{border-style:solid;background:#fff}
+.pick .tagAB{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.tA{background:var(--accent-bg);color:var(--accent-ink)}.tB{background:var(--ai-bg);color:var(--ai)}
+.pick small{display:block;font-weight:500;color:var(--t2);font-size:12px;margin-top:2px}
+.sync{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sync figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.sync canvas{width:100%;border-radius:10px;background:#000;display:block;aspect-ratio:16/9;object-fit:contain}
+.steps{display:flex;gap:4px}
+.steps button{flex:1;font:inherit;font-size:12px;font-weight:700;min-height:34px;border-radius:9px;border:1px solid var(--line2);background:#fff;color:var(--t1);cursor:pointer;padding:0}
+.tlabel{font-size:12px;font-weight:700;display:flex;justify-content:space-between}
+.offset{font-size:14px;font-weight:700;text-align:center;padding:8px;border-radius:10px;background:var(--s2)}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
+.err{background:#fde3e3;color:#8a1c1c;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
+.loading{display:flex;gap:12px;align-items:center}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--ai-bg);border-top-color:var(--ai);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{height:8px;border-radius:999px;background:var(--s2);overflow:hidden}.bar i{display:block;height:8px;background:var(--ai);width:0;transition:width .2s}
+#out{width:100%;border-radius:12px;background:#000;display:block}
+.player{display:flex;gap:6px;align-items:center}
+.player button{font:inherit;font-weight:800;font-size:15px;min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line2);background:#fff;color:var(--t1);cursor:pointer}
+.player button.main{background:var(--accent);border-color:var(--accent);color:#fff;flex:1}
+.player select{width:auto;min-height:44px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.legend{display:flex;gap:14px;font-size:12px;font-weight:700;color:var(--t2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hidden{display:none!important}
+a{color:#cc3d08}
+video.src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <p class="kicker">Peak Fitness · Alpin</p>
+      <h1>Spökåk</h1>
+    </div>
+    <a href="/alpin-ai" class="small" style="font-weight:700;text-decoration:none">AI-coach</a>
+  </header>
+
+  <p class="p muted" style="padding:0 4px;color:var(--t2)">Jämför två åk i samma bana. Åk B läggs som ett blått spöke i åk A:s film, så att du ser var linje och fart skiljer sig.</p>
+
+  <div id="cv-status" class="small" style="padding:0 4px">Laddar bildmotorn…</div>
+
+  <!-- 1. Välj åk -->
+  <section class="card">
+    <h2>1 · Välj två åk</h2>
+    <input type="file" id="file-a" accept="video/*" class="hidden">
+    <input type="file" id="file-b" accept="video/*" class="hidden">
+    <button type="button" class="pick" id="pick-a"><span class="tagAB tA">A</span><span>Huvudåk<small>Kamerans vy i den här filmen används</small></span></button>
+    <button type="button" class="pick" id="pick-b"><span class="tagAB tB">B</span><span>Spökåk<small>Läggs ovanpå som spöke</small></span></button>
+    <p class="small">Bäst resultat: filmat från ungefär samma plats båda gångerna. Zoom och panorering går bra, men om du flyttar dig flera meter blir det sämre.</p>
+  </section>
+
+  <!-- 2. Synka -->
+  <section class="card hidden" id="sync-card">
+    <h2>2 · Synka</h2>
+    <p class="p">Ställ båda filmerna på samma ögonblick, till exempel när åkaren passerar startgrinden eller en tydlig port.</p>
+    <button type="button" class="btn btn-ai" id="auto-sync">Hitta synk automatiskt</button>
+    <div id="sync-progress" class="loading hidden"><div class="spin"></div><span class="small" id="sync-progress-txt"></span></div>
+    <div class="sync">
+      <figure>
+        <canvas id="cv-a" width="480" height="270"></canvas>
+        <div class="tlabel"><span style="color:var(--accent-ink)">A</span><span id="ta-txt">0.00 s</span></div>
+        <input type="range" id="ta" min="0" max="1" step="0.04" value="0">
+        <div class="steps"><button data-v="a" data-d="-0.5">−½s</button><button data-v="a" data-d="-1f">−1</button><button data-v="a" data-d="1f">+1</button><button data-v="a" data-d="0.5">+½s</button></div>
+      </figure>
+      <figure>
+        <canvas id="cv-b" width="480" height="270"></canvas>
+        <div class="tlabel"><span style="color:var(--ai)">B</span><span id="tb-txt">0.00 s</span></div>
+        <input type="range" id="tb" min="0" max="1" step="0.04" value="0">
+        <div class="steps"><button data-v="b" data-d="-0.5">−½s</button><button data-v="b" data-d="-1f">−1</button><button data-v="b" data-d="1f">+1</button><button data-v="b" data-d="0.5">+½s</button></div>
+      </figure>
+    </div>
+    <div class="offset" id="offset-txt">B ligger 0.00 s efter A</div>
+  </section>
+
+  <!-- 3. Klipp och skapa -->
+  <section class="card hidden" id="make-card">
+    <h2>3 · Klipp och skapa</h2>
+    <label>Från (i A) <input type="range" id="from" min="0" max="1" step="0.04" value="0"></label>
+    <label>Till (i A) <input type="range" id="to" min="0" max="1" step="0.04" value="1"></label>
+    <p class="small" id="len-txt"></p>
+    <div class="row">
+      <label>Bildtakt
+        <select id="fps"><option value="12.5">Snabb · 12,5/s</option><option value="25" selected>Jämn · 25/s</option></select>
+      </label>
+      <label>Spöke
+        <select id="tint"><option value="1" selected>Blått</option><option value="0">Naturligt</option></select>
+      </label>
+    </div>
+    <button type="button" class="btn btn-primary" id="make" disabled>Skapa spökåk</button>
+  </section>
+
+  <!-- 4. Bearbetning -->
+  <section class="card hidden" id="work-card">
+    <h2>Skapar spökåk</h2>
+    <div class="bar"><i id="work-bar"></i></div>
+    <p class="small" id="work-txt"></p>
+    <button type="button" class="btn btn-ghost" id="cancel">Avbryt</button>
+  </section>
+
+  <div id="err" class="err hidden"></div>
+
+  <!-- 5. Resultat -->
+  <section class="card hidden" id="result-card">
+    <h2>Resultat</h2>
+    <canvas id="out"></canvas>
+    <div class="legend"><span><i style="background:#3a3935"></i>A: åkaren i filmen</span><span><i style="background:#5b6cff"></i>B: spöket</span></div>
+    <input type="range" id="scrub" min="0" max="0" step="1" value="0">
+    <div class="player">
+      <button type="button" id="prev" aria-label="Föregående bild">‹</button>
+      <button type="button" id="play" class="main">Spela</button>
+      <button type="button" id="next" aria-label="Nästa bild">›</button>
+      <select id="speed" aria-label="Hastighet"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25" selected>¼×</option><option value="0.1">0,1×</option></select>
+    </div>
+    <p class="small" id="time-txt"></p>
+    <p class="small" id="quality-txt"></p>
+    <button type="button" class="btn btn-ghost" id="export">Spara som video</button>
+    <p class="small hidden" id="export-txt"></p>
+  </section>
+</div>
+
+<video id="va" class="src" playsinline muted preload="auto"></video>
+<video id="vb" class="src" playsinline muted preload="auto"></video>
+
+<script>
+const OPENCV_URL = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
+const DEBUG = /debug/.test(location.search);
+const W = 960;           // bredd som bilderna bearbetas i
+const $ = (id) => document.getElementById(id);
+const va = $('va'), vb = $('vb');
+const st = { fpsA: 25, fpsB: 25, ta: 0, tb: 0, loaded: { a: false, b: false }, cvReady: false, frames: [], fps: 25, cancel: false, from: 0, to: 0 };
+
+// ---------- Bakgrundstråd ----------
+const worker = new Worker('alpin-ghost-worker.js');
+let msgId = 0; const pending = new Map();
+worker.onmessage = (e) => {
+  const m = e.data;
+  if (m.type === 'loaded') { st.cvReady = true; $('cv-status').textContent = ''; refresh(); return; }
+  if (m.type === 'error' && m.id === undefined) { showErr('Bildmotorn kunde inte starta: ' + m.message); return; }
+  const p = pending.get(m.id); if (!p) return;
+  pending.delete(m.id);
+  m.type === 'error' ? p.reject(new Error(m.message)) : p.resolve(m);
+};
+worker.onerror = (e) => showErr('Bildmotorn kunde inte laddas. Kontrollera nätverket och ladda om sidan.');
+function call(msg, transfer) { return new Promise((resolve, reject) => { const id = ++msgId; pending.set(id, { resolve, reject }); worker.postMessage({ ...msg, id }, transfer || []); }); }
+worker.postMessage({ type: 'load', url: OPENCV_URL, opts: { akazeThr: +(new URLSearchParams(location.search).get('thr') || 0) || undefined } });
+
+// ---------- Video-hjälpare (samma knep som AI-coachen, för iPhone) ----------
+function waitFor(el, ev, ms) {
+  return new Promise((resolve) => {
+    const done = (ok) => { clearTimeout(timer); el.removeEventListener(ev, on); el.removeEventListener('error', off); resolve(ok); };
+    const on = () => done(true), off = () => done(false);
+    const timer = setTimeout(() => done(false), ms);
+    el.addEventListener(ev, on); el.addEventListener('error', off);
+  });
+}
+async function primeVideo(v) {
+  if (v.readyState >= 2) return;
+  v.muted = true;
+  const loaded = waitFor(v, 'loadeddata', 5000);
+  try { await v.play(); } catch {}
+  v.pause();
+  await loaded;
+}
+async function seek(v, t) {
+  const target = Math.min(Math.max(t, 0), Math.max(0, v.duration - 0.02));
+  if (Math.abs(v.currentTime - target) < 0.001 && v.readyState >= 2) return true;
+  const ok = waitFor(v, 'seeked', 5000);
+  v.currentTime = target;
+  const seeked = await ok;
+  if (v.requestVideoFrameCallback) await Promise.race([new Promise(r => v.requestVideoFrameCallback(() => r())), new Promise(r => setTimeout(r, 50))]);
+  return seeked;
+}
+function grab(v, width) {
+  const w = Math.min(width, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+  const c = grab.c || (grab.c = document.createElement('canvas'));
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(v, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h);
+}
+const plain = (d) => ({ width: d.width, height: d.height, data: d.data });
+function drawTo(canvas, v) {
+  const ctx = canvas.getContext('2d');
+  const r = Math.min(canvas.width / v.videoWidth, canvas.height / v.videoHeight);
+  const w = v.videoWidth * r, h = v.videoHeight * r;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(v, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+}
+const fmt = (t) => t.toFixed(2).replace('.', ',') + ' s';
+
+// ---------- 1. Välj filmer ----------
+$('pick-a').onclick = () => $('file-a').click();
+$('pick-b').onclick = () => $('file-b').click();
+$('file-a').onchange = (e) => loadVideo('a', e.target.files[0]);
+$('file-b').onchange = (e) => loadVideo('b', e.target.files[0]);
+
+async function loadVideo(which, file) {
+  if (!file) return;
+  hideErr();
+  const v = which === 'a' ? va : vb;
+  const btn = $('pick-' + which);
+  if (v.dataset.url) URL.revokeObjectURL(v.dataset.url);
+  const url = URL.createObjectURL(file);
+  v.dataset.url = url;
+  const meta = waitFor(v, 'loadedmetadata', 15000);
+  v.src = url; v.load();
+  if (!await meta || !v.duration || !isFinite(v.duration)) { showErr('Filmen gick inte att läsa. Prova att spara om den som MP4 eller MOV.'); return; }
+  await primeVideo(v);
+  st.loaded[which] = true;
+  btn.classList.add('set');
+  btn.querySelector('small').textContent = `${file.name.slice(0, 28)} · ${fmt(v.duration)} · ${v.videoWidth}×${v.videoHeight}`;
+  const slider = $('t' + which);
+  slider.max = Math.max(0, v.duration - 0.04).toFixed(2);
+  await setT(which, 0);
+  refresh();
+}
+
+// ---------- 2. Synk ----------
+let seekChain = { a: Promise.resolve(), b: Promise.resolve() };
+function setT(which, t) {
+  const v = which === 'a' ? va : vb;
+  t = Math.min(Math.max(0, t), Math.max(0, v.duration - 0.04));
+  st['t' + which] = t;
+  $('t' + which).value = t;
+  $('t' + which + '-txt').textContent = fmt(t);
+  updateOffset();
+  seekChain[which] = seekChain[which].then(async () => {
+    if (st['t' + which] !== t) return;       // ny position har redan valts
+    await seek(v, t);
+    drawTo($('cv-' + which), v);
+  });
+  return seekChain[which];
+}
+$('ta').oninput = (e) => setT('a', +e.target.value);
+$('tb').oninput = (e) => setT('b', +e.target.value);
+document.querySelectorAll('.steps button').forEach((b) => b.onclick = () => {
+  const w = b.dataset.v, d = b.dataset.d;
+  const dt = d.endsWith('f') ? parseFloat(d) / 25 : parseFloat(d);
+  setT(w, st['t' + w] + dt);
+});
+function offset() { return st.tb - st.ta; }
+function updateOffset() {
+  const o = offset();
+  $('offset-txt').textContent = o >= 0 ? `B ligger ${fmt(o)} efter A` : `B ligger ${fmt(-o)} före A`;
+  clampRange();
+}
+
+$('auto-sync').onclick = autoSync;
+async function autoSync() {
+  if (!st.cvReady) return;
+  hideErr();
+  const btn = $('auto-sync'); btn.disabled = true;
+  $('sync-progress').classList.remove('hidden');
+  const txt = $('sync-progress-txt');
+  try {
+    const stepA = 1.5, stepB = 0.5;
+    const ta = [], tb = [];
+    for (let t = 0.2; t < va.duration - 0.1 && ta.length < 30; t += stepA) ta.push(+t.toFixed(3));
+    for (let i = 0; i * stepB < vb.duration - 0.05 && tb.length < 180; i++) tb.push(+(i * stepB).toFixed(3));
+    const total = ta.length + tb.length; let done = 0;
+    for (const t of ta) { await seek(va, t); const img = plain(grab(va, W)); await call({ type: 'sync-feat', which: 'a', key: t, img }); txt.textContent = `Jämför kameravyer… ${Math.round(++done / total * 100)} %`; }
+    for (const t of tb) { await seek(vb, t); const img = plain(grab(vb, W)); await call({ type: 'sync-feat', which: 'b', key: t, img }); txt.textContent = `Jämför kameravyer… ${Math.round(++done / total * 100)} %`; }
+    txt.textContent = 'Räknar ut bästa synk…';
+    // Grovt (var 1,5 s), sedan fint (var 0,5 s) runt de bästa kandidaterna
+    const coarse = [];
+    for (let o = -va.duration; o <= vb.duration; o += 1.5) coarse.push(Math.round(o / stepB) * stepB);
+    const r1 = (await call({ type: 'sync-score', offsets: coarse, stepB })).res.sort((x, y) => y.score - x.score);
+    if (!r1.length) throw new Error('none');
+    const fine = new Set();
+    for (const c of r1.slice(0, 3)) for (let d = -1.5; d <= 1.5; d += stepB) fine.add(+(c.off + d).toFixed(3));
+    const res = (await call({ type: 'sync-score', offsets: [...fine], stepB })).res.sort((x, y) => y.score - x.score);
+    await call({ type: 'sync-clear' });
+    if (!res.length) throw new Error('none');
+    const best = res[0];
+    if (DEBUG) console.log('sync', JSON.stringify(res.slice(0, 5)));
+    if (best.score < 8) throw new Error('weak');
+    // Placera A en bit in i det gemensamma avsnittet och B på samma ögonblick
+    const start = Math.max(0, -best.off), end = Math.min(va.duration, vb.duration - best.off);
+    const tA = start + Math.min(2, (end - start) / 4);
+    await setT('a', tA); await setT('b', tA + best.off);
+    txt.textContent = '';
+    $('sync-progress').classList.add('hidden');
+    $('offset-txt').textContent += ' · hittad automatiskt, finjustera gärna';
+  } catch (e) {
+    $('sync-progress').classList.add('hidden');
+    call({ type: 'sync-clear' }).catch(() => {});
+    showErr(e.message === 'weak' || e.message === 'none'
+      ? 'Hittade ingen säker synk – kameravyerna liknar inte varandra tillräckligt. Ställ in samma ögonblick för hand.'
+      : 'Automatisk synk misslyckades: ' + e.message);
+  } finally { btn.disabled = false; }
+}
+
+// ---------- 3. Klipp ----------
+function clampRange() {
+  if (!st.loaded.a || !st.loaded.b) return;
+  const o = offset();
+  const lo = Math.max(0, -o), hi = Math.min(va.duration, vb.duration - o) - 0.04;
+  for (const id of ['from', 'to']) { $(id).min = lo.toFixed(2); $(id).max = Math.max(lo, hi).toFixed(2); }
+  if (!st.rangeTouched) { st.from = lo; st.to = Math.min(hi, lo + 60); }
+  st.from = Math.min(Math.max(st.from, lo), hi); st.to = Math.min(Math.max(st.to, st.from + 0.5), hi);
+  $('from').value = st.from; $('to').value = st.to;
+  const len = Math.max(0, st.to - st.from);
+  const fps = +$('fps').value;
+  $('len-txt').textContent = hi <= lo ? 'Filmerna överlappar inte med den här synken.' :
+    `${fmt(len)} film · ${Math.round(len * fps)} bilder att räkna. Tar ungefär ${eta(len * fps * 0.3)}–${eta(len * fps * 0.8)}.` + (len > 60 ? ' Max 60 s.' : '');
+  $('make').disabled = !(st.cvReady && hi > lo && len >= 0.5);
+}
+$('from').oninput = (e) => { const o = offset(); st.rangeTouched = true; st.from = +e.target.value; if (st.to < st.from + 0.5) st.to = st.from + 0.5; setT('a', st.from); setT('b', st.from + o); };
+$('to').oninput = (e) => { st.rangeTouched = true; st.to = +e.target.value; if (st.from > st.to - 0.5) st.from = st.to - 0.5; clampRange(); };
+$('fps').onchange = clampRange;
+
+function eta(sec) { return sec < 90 ? Math.max(5, Math.round(sec / 5) * 5) + ' s' : Math.round(sec / 60) + ' min'; }
+function refresh() {
+  const both = st.loaded.a && st.loaded.b;
+  $('sync-card').classList.toggle('hidden', !both);
+  $('make-card').classList.toggle('hidden', !both);
+  $('auto-sync').disabled = !st.cvReady;
+  if (!st.cvReady && both) $('cv-status').textContent = 'Laddar bildmotorn (cirka 10 MB första gången)…';
+  clampRange();
+}
+
+// ---------- 4. Skapa ----------
+$('make').onclick = make;
+$('cancel').onclick = () => { st.cancel = true; };
+async function make() {
+  hideErr(); stopPlay();
+  st.cancel = false;
+  const fps = +$('fps').value, off = offset();
+  const from = st.from, to = Math.min(st.to, st.from + 60);
+  const n = Math.floor((to - from) * fps) + 1;
+  st.frames = []; st.fps = fps; st.off = off; st.from = from;
+  const stats = { direct: 0, chain: 0, hold: 0 };
+  const tm = { seek: 0, work: 0 };
+  $('make').disabled = true;
+  $('work-card').classList.remove('hidden');
+  $('result-card').classList.add('hidden');
+  await call({ type: 'reset', opts: { tint: $('tint').value === '1' } });
+  const out = $('out'), octx = out.getContext('2d');
+  const t0 = performance.now();
+  try {
+    for (let i = 0; i < n; i++) {
+      if (st.cancel) break;
+      const tA = from + i / fps, tB = tA + off;
+      const tS = performance.now();
+      const [okA, okB] = await Promise.all([seek(va, tA), seek(vb, tB)]);
+      tm.seek += performance.now() - tS;
+      if (!okA || !okB) throw new Error('Filmen gick inte att stega igenom bild för bild i den här webbläsaren.');
+      const a = plain(grab(va, W));
+      const b = plain(grab(vb, W));
+      const tW = performance.now();
+      const r = await call({ type: 'frame', a, b }, [a.data.buffer, b.data.buffer]);
+      tm.work += performance.now() - tW;
+      stats[r.info.how]++;
+      if (DEBUG && i < 6) console.log('frame', i, JSON.stringify(r.info));
+      if (out.width !== r.w) { out.width = r.w; out.height = r.h; }
+      octx.putImageData(new ImageData(r.data, r.w, r.h), 0, 0);
+      st.frames.push(await new Promise((res) => out.toBlob(res, 'image/jpeg', 0.82)));
+      const el = (performance.now() - t0) / 1000, left = el / (i + 1) * (n - i - 1);
+      $('work-bar').style.width = ((i + 1) / n * 100).toFixed(1) + '%';
+      $('work-txt').textContent = `Bild ${i + 1} av ${n} · cirka ${left > 90 ? Math.round(left / 60) + ' min' : Math.round(left) + ' s'} kvar`;
+      if (i === 0) $('result-card').classList.remove('hidden');
+    }
+  } catch (e) {
+    showErr(e.message);
+  }
+  $('work-card').classList.add('hidden');
+  $('make').disabled = false;
+  if (!st.frames.length) { $('result-card').classList.add('hidden'); return; }
+  const tot = stats.direct + stats.chain + stats.hold;
+  const held = stats.hold / tot;
+  $('quality-txt').textContent = held > 0.25
+    ? `Obs: i ${Math.round(held * 100)} % av bilderna gick kameravyerna inte att matcha, så spöket kan hamna fel där. Prova att filma från samma plats båda åken.`
+    : `Kameravyerna matchade i ${Math.round((1 - held) * 100)} % av bilderna.`;
+  window.__ghostStats = { ...stats, seek: Math.round(tm.seek), work: Math.round(tm.work), n: st.frames.length, sec: (performance.now() - t0) / 1000 };
+  showResult();
+}
+
+// ---------- 5. Uppspelning ----------
+const pl = { i: 0, playing: false, pos: 0, last: 0, cache: new Map() };
+async function bitmap(i) {
+  if (pl.cache.has(i)) return pl.cache.get(i);
+  const p = createImageBitmap(st.frames[i]);
+  pl.cache.set(i, p);
+  if (pl.cache.size > 40) { const k = pl.cache.keys().next().value; pl.cache.get(k).then((b) => b.close && b.close()); pl.cache.delete(k); }
+  return p;
+}
+async function show(i) {
+  i = Math.max(0, Math.min(st.frames.length - 1, i));
+  pl.i = i;
+  const bm = await bitmap(i);
+  if (pl.i !== i) return;
+  const out = $('out');
+  out.getContext('2d').drawImage(bm, 0, 0, out.width, out.height);
+  $('scrub').value = i;
+  $('time-txt').textContent = `Tid i A: ${fmt(st.from + i / st.fps)} · bild ${i + 1}/${st.frames.length}`;
+  for (let k = 1; k <= 4; k++) if (i + k < st.frames.length) bitmap(i + k);
+}
+function showResult() {
+  $('result-card').classList.remove('hidden');
+  $('scrub').max = st.frames.length - 1;
+  pl.cache.clear();
+  show(0);
+  $('result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('scrub').oninput = (e) => { stopPlay(); show(+e.target.value); };
+$('prev').onclick = () => { stopPlay(); show(pl.i - 1); };
+$('next').onclick = () => { stopPlay(); show(pl.i + 1); };
+$('play').onclick = () => pl.playing ? stopPlay() : startPlay();
+function startPlay() {
+  if (pl.i >= st.frames.length - 1) pl.i = 0;
+  pl.playing = true; pl.pos = pl.i; pl.last = performance.now();
+  $('play').textContent = 'Pausa';
+  requestAnimationFrame(tick);
+}
+function stopPlay() { pl.playing = false; $('play').textContent = 'Spela'; }
+async function tick(now) {
+  if (!pl.playing) return;
+  pl.pos += (now - pl.last) / 1000 * st.fps * +$('speed').value;
+  pl.last = now;
+  const i = Math.floor(pl.pos);
+  if (i >= st.frames.length) { await show(st.frames.length - 1); stopPlay(); if (pl.onEnd) pl.onEnd(); return; }
+  if (i !== pl.i) await show(i);
+  requestAnimationFrame(tick);
+}
+
+// ---------- Spara som video ----------
+$('export').onclick = async () => {
+  const out = $('out');
+  if (!out.captureStream || !window.MediaRecorder) { $('export-txt').textContent = 'Den här webbläsaren kan inte spara video. Skärminspelning fungerar som alternativ.'; $('export-txt').classList.remove('hidden'); return; }
+  const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
+  const rec = new MediaRecorder(out.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined);
+  const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const btn = $('export'); btn.disabled = true; btn.textContent = 'Spelar in…';
+  const done = new Promise((r) => rec.onstop = r);
+  stopPlay(); await show(0);
+  rec.start(500);
+  pl.onEnd = () => { pl.onEnd = null; setTimeout(() => rec.stop(), 300); };
+  startPlay();
+  await done;
+  btn.disabled = false; btn.textContent = 'Spara som video';
+  const mime = rec.mimeType || type || 'video/webm';
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(chunks, { type: mime });
+  const file = new File([blob], `spokak-${new Date().toISOString().slice(0, 10)}.${ext}`, { type: mime });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Spökåk' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  $('export-txt').textContent = `Sparad som ${file.name} (spelas in i vald hastighet).`; $('export-txt').classList.remove('hidden');
+};
+
+function showErr(m) { const e = $('err'); e.textContent = m; e.classList.remove('hidden'); }
+function hideErr() { $('err').classList.add('hidden'); }
+</script>
+</body>
+</html>

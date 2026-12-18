@@ -148,6 +148,14 @@ Login-sidan har en "Installera app"-knapp:
 - **Lagring:** analyser och åkarens svar (Stämmer/Delvis/Fel) sparas än så länge bara i `localStorage` (`peak_alpin_analyser`). Senaste analysen på samma disciplin skickas med för att jämföra framsteg.
 - **Kunskapsbank:** `docs/alpin/AI-KUNSKAPSBANK.md` är källan; håll `api/_alpin-kunskap.js` i takt med den.
 
+## Spökåk Alpin (prototyp)
+
+- **Sida:** `/alpin-ghost` (`alpin-ghost.html` + `alpin-ghost-worker.js`), länkad från Coach-fliken och AI-coachen. Kräver ingen inloggning eller server: allt räknas i webbläsaren.
+- **Flöde:** välj åk A (huvudåk, dess kameravy används) och åk B (spöke). Synka (automatiskt eller för hand), välj avsnitt, skapa. Resultatet spelas upp bild för bild med slow motion och kan sparas som video (MediaRecorder).
+- **Teknik:** OpenCV.js 4.10 (`@techstark/opencv-js` från jsDelivr, cirka 10 MB, laddas i en web worker). För varje bildpar: AKAZE-punkter, matchning och RANSAC-homografi från B till A, kedjad med A- och B-rörelsen från föregående bild när direkt matchning misslyckas. Spöket är de pixlar där vriden B-bild är tydligt mörkare än A (åkaren mot snö).
+- **Automatisk synk:** jämför kameravyerna (A var 1,5 s, B var 0,5 s) och väljer förskjutningen där vyerna liknar varandra mest. Det ger ungefär samma position i banan, inte exakt samma tid efter start, så för en exakt tidsjämförelse ställer man båda på startgrinden.
+- **Kända begränsningar:** stillastående personer i B kan synas som spöken; vida vyer med lite struktur (övre delen av backen) matchar sämre; filmerna bör tas från ungefär samma plats.
+
 ## Git-flow
 
 Erik är på Petterbeck-konto (Windows Credential Manager cachar det).
