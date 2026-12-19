@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tidsjämförelse – Peak Fitness Alpin</title>
+<meta name="theme-color" content="#e8440a">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<style>
+:root{--bg:#f7f7f4;--surface:#fff;--s2:#f0f0ec;--t1:#13120e;--t2:#68655c;--line:rgba(19,18,14,.09);--line2:rgba(19,18,14,.16);--accent:#e8440a;--accent-ink:#a3300a;--accent-bg:#fde8df;--ai:#3f37b8;--ai-bg:#e7e5fb;--ok:#0a6b4f;--ok-bg:#e6f5ef;--warn:#7a5200;--warn-bg:#fdf1d6;--bad:#a12a1c;--bad-bg:#fbe4e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--t1)}
+.app{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 60px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px}
+h1{margin:2px 0 0;font-size:25px;font-weight:800;letter-spacing:-.4px}
+h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2)}
+.kicker{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ai)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--t2)}
+input[type=text],input[type=number]{font:inherit;font-size:15px;color:var(--t1);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;min-height:42px;width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:800;font-size:15px;border:none;border-radius:999px;min-height:48px;padding:0 18px;cursor:pointer}
+.btn-primary{background:var(--accent);color:#fff}.btn-ai{background:var(--ai);color:#fff}
+.btn-ghost{background:#fff;color:var(--t1);border:1px solid var(--line2)}
+.btn:disabled{opacity:.45;cursor:default}
+.small{font-size:12px;color:var(--t2);margin:0;line-height:1.4}
+.p{margin:0;font-size:14px;line-height:1.45}
+.run{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:end}
+.pick{border:1.5px dashed var(--line2);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;font-weight:700;font-size:14px;background:#fbfbf9;color:var(--t1);min-height:52px;width:100%}
+.pick.set{border-style:solid;background:#fff}
+.pick small{display:block;font-weight:500;color:var(--t2);font-size:12px;margin-top:2px}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;font:inherit;font-weight:800;font-size:14px;min-height:40px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--t1);cursor:pointer}
+.tabs button.on{background:var(--t1);border-color:var(--t1);color:#fff}
+.tabs button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:var(--line2)}
+.tabs button .dot.done{background:#2bb673}
+canvas.view{width:100%;border-radius:12px;background:#000;display:block;aspect-ratio:16/9}
+.steps{display:flex;gap:4px}
+.steps button{flex:1;font:inherit;font-size:13px;font-weight:700;min-height:40px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:var(--t1);cursor:pointer;padding:0}
+.tlabel{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+.marks{display:flex;flex-direction:column}
+.mark{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.mark:first-child{border-top:none}
+.mark b{font-size:14px}.mark .t{font-size:13px;font-variant-numeric:tabular-nums;color:var(--t2);min-width:62px;text-align:right}
+.mark button,.addrow button{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--t1);cursor:pointer}
+.mark button.set{background:var(--accent);border-color:var(--accent);color:#fff}
+.mark .go{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ai)}
+.addrow{display:flex;gap:6px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;text-align:right;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:.05em;border-top:none}
+td .d{display:block;font-size:11px;font-weight:700}
+td.best{background:var(--ok-bg)}td.best .d{color:var(--ok)}
+td.worst{background:var(--bad-bg)}td.worst .d{color:var(--bad)}
+tr.total td{font-weight:800}
+.headline{margin:0;font-size:17px;font-weight:800;line-height:1.35}
+.tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--ai-bg);color:var(--ai)}
+.cue{margin:0;font-size:14px;font-weight:700;color:var(--ai)}
+.thumbs{display:flex;gap:6px;overflow-x:auto}
+.thumbs figure{margin:0;flex:none;width:120px}.thumbs img{width:120px;border-radius:8px;display:block}.thumbs figcaption{font-size:10px;color:var(--t2)}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
+.err{background:#fde3e3;color:#8a1c1c;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
+.loading{display:flex;gap:12px;align-items:center}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--ai-bg);border-top-color:var(--ai);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+a{color:#cc3d08}
+video.src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <p class="kicker">Peak Fitness · Alpin</p>
+      <h1>Tidsjämförelse</h1>
+    </div>
+    <a href="/alpin" class="small" style="font-weight:700;text-decoration:none">Alpin</a>
+  </header>
+  <p class="p" style="padding:0 4px;color:var(--t2)">Jämför 2–3 åk i samma bana samma dag. Markera samma portar i alla filmer, så ser du var du vinner och tappar tid och varför.</p>
+  <div id="login-msg" class="warn hidden">För AI-analysen behöver du vara inloggad i Peak Fitness. <a href="/">Logga in</a> och öppna sedan sidan igen. Tiderna fungerar ändå.</div>
+
+  <section class="card">
+    <h2>1 · Välj åk</h2>
+    <p class="small">Filma från samma plats varje åk och följ åkaren hela vägen. Officiell tid är valfri.</p>
+    <div id="runs"></div>
+  </section>
+
+  <section class="card hidden" id="mark-card">
+    <h2>2 · Markera portar</h2>
+    <p class="p" id="mark-help"></p>
+    <div class="tabs" id="tabs"></div>
+    <canvas class="view" id="view" width="640" height="360"></canvas>
+    <div class="tlabel"><span id="run-name"></span><span id="t-txt">0,00 s</span></div>
+    <input type="range" id="scrub" min="0" max="1" step="0.01" value="0">
+    <div class="steps"><button data-d="-0.5">−½s</button><button data-d="-1f">−1 bild</button><button data-d="1f">+1 bild</button><button data-d="0.5">+½s</button></div>
+    <div class="marks" id="marks"></div>
+    <div class="addrow" id="addrow">
+      <button type="button" id="add-split">+ Mellantid här</button>
+      <button type="button" id="add-finish">+ Mål här</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="table-card">
+    <h2>3 · Tider per sektion</h2>
+    <div style="overflow-x:auto"><table id="table"></table></div>
+    <p class="small" id="table-note"></p>
+    <button type="button" class="btn btn-ai" id="analyze">Analysera var tiden försvinner</button>
+    <div id="loading" class="loading hidden"><div class="spin"></div><span class="small" id="loading-txt"></span></div>
+  </section>
+
+  <div id="err" class="err hidden"></div>
+  <div id="result" class="hidden" style="display:flex;flex-direction:column;gap:12px"></div>
+</div>
+
+<div id="videos"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (el, on) => el.classList.toggle('hidden', !on);
+const fmt = (t) => (t < 0 ? '−' : '') + Math.abs(t).toFixed(2).replace('.', ',') + ' s';
+const MAX_RUNS = 3;
+const st = { runs: [], marks: ['Start'], active: 0, supa: null };
+
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') el.className = v; else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+
+// ---------- video-hjälpare (samma knep som i AI-coachen och Spökåk) ----------
+function waitFor(el, ev, ms) {
+  return new Promise((resolve) => {
+    const done = (ok) => { clearTimeout(timer); el.removeEventListener(ev, on); el.removeEventListener('error', off); resolve(ok); };
+    const on = () => done(true), off = () => done(false);
+    const timer = setTimeout(() => done(false), ms);
+    el.addEventListener(ev, on); el.addEventListener('error', off);
+  });
+}
+// Spelar kort, tyst (iPhone laddar inga bilder annars) och mäter bildtakten.
+async function primeAndFps(v) {
+  v.muted = true;
+  const times = [];
+  let fps = 30;
+  if (v.requestVideoFrameCallback) {
+    const cb = (_, m) => { times.push(m.mediaTime); if (times.length < 12) v.requestVideoFrameCallback(cb); };
+    v.requestVideoFrameCallback(cb);
+  }
+  const loaded = v.readyState >= 2 ? Promise.resolve(true) : waitFor(v, 'loadeddata', 5000);
+  try { await v.play(); } catch {}
+  await new Promise((r) => setTimeout(r, 700));
+  v.pause();
+  await loaded;
+  const d = [];
+  for (let i = 1; i < times.length; i++) { const x = times[i] - times[i - 1]; if (x > 0.004 && x < 0.1) d.push(x); }
+  if (d.length >= 4) { d.sort((a, b) => a - b); const f = 1 / d[Math.floor(d.length / 2)]; fps = [24, 25, 30, 50, 60, 120, 240].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a); }
+  return fps;
+}
+async function seek(v, t) {
+  const target = Math.min(Math.max(t, 0), Math.max(0, v.duration - 0.02));
+  if (Math.abs(v.currentTime - target) < 0.001 && v.readyState >= 2) return true;
+  const ok = waitFor(v, 'seeked', 5000);
+  v.currentTime = target;
+  const seeked = await ok;
+  if (v.requestVideoFrameCallback) await Promise.race([new Promise(r => v.requestVideoFrameCallback(() => r())), new Promise(r => setTimeout(r, 120))]);
+  return seeked;
+}
+function drawTo(canvas, v) {
+  const ctx = canvas.getContext('2d');
+  const r = Math.min(canvas.width / v.videoWidth, canvas.height / v.videoHeight);
+  const w = v.videoWidth * r, hh = v.videoHeight * r;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(v, (canvas.width - w) / 2, (canvas.height - hh) / 2, w, hh);
+}
+function still(v, edge = 960, q = 0.72) {
+  const s = Math.min(1, edge / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', q);
+}
+
+// ---------- 1. välj åk ----------
+function renderRuns() {
+  const n = Math.min(MAX_RUNS, Math.max(2, st.runs.filter(r => r.v).length + 1));
+  const box = $('runs'); box.replaceChildren();
+  for (let i = 0; i < n; i++) {
+    const r = st.runs[i];
+    const input = h('input', { type: 'file', accept: 'video/*', class: 'hidden' });
+    input.addEventListener('change', (e) => loadRun(i, e.target.files[0]));
+    const pick = h('button', { type: 'button', class: 'pick' + (r?.v ? ' set' : '') }, `Åk ${i + 1}${i === 2 ? ' (valfritt)' : ''}`,
+      h('small', {}, r?.v ? `${r.name} · ${fmt(r.v.duration)} · ${r.fps} bilder/s` : 'Välj film'));
+    pick.addEventListener('click', () => input.click());
+    const off = h('input', { type: 'number', step: '0.01', min: '0', placeholder: 'Off. tid (s)', inputmode: 'decimal', 'aria-label': `Officiell tid åk ${i + 1}` });
+    if (r?.official) off.value = r.official;
+    off.addEventListener('input', () => { if (st.runs[i]) { st.runs[i].official = parseFloat(off.value.replace(',', '.')) || null; renderTable(); } });
+    box.append(h('div', { class: 'run', style: 'margin-top:8px' }, pick, off), input);
+  }
+}
+async function loadRun(i, file) {
+  if (!file) return;
+  hideErr();
+  const old = st.runs[i];
+  if (old?.v) { URL.revokeObjectURL(old.v.src); old.v.remove(); }
+  const v = h('video', { class: 'src', playsinline: '', muted: '', preload: 'auto' });
+  $('videos').append(v);
+  const meta = waitFor(v, 'loadedmetadata', 15000);
+  v.src = URL.createObjectURL(file); v.load();
+  if (!await meta || !isFinite(v.duration)) { showErr('Filmen gick inte att läsa. Prova att spara om den som MP4 eller MOV.'); return; }
+  const fps = await primeAndFps(v);
+  st.runs[i] = { v, name: file.name.slice(0, 24), fps, t: 0, marks: old?.marks || [], official: old?.official || null };
+  renderRuns();
+  const ready = st.runs.filter(r => r?.v).length;
+  show($('mark-card'), ready >= 2);
+  if (ready >= 2) { await selectRun(st.active < ready ? st.active : 0); }
+}
+
+// ---------- 2. markera ----------
+function runs() { return st.runs.filter(r => r?.v); }
+async function selectRun(i) {
+  st.active = i;
+  const r = runs()[i];
+  $('scrub').max = Math.max(0, r.v.duration - 0.02).toFixed(2);
+  $('scrub').step = (1 / r.fps).toFixed(4);
+  renderTabs(); renderMarks();
+  // Hoppa till första omarkerade porten, uppskattat från åk 1
+  const ref = runs()[0];
+  const k = st.marks.findIndex((_, m) => r.marks[m] == null);
+  let t = r.t;
+  if (k >= 0 && i > 0 && r.marks[0] != null && ref.marks[k] != null && ref.marks[0] != null) t = r.marks[0] + (ref.marks[k] - ref.marks[0]);
+  await setT(t);
+}
+function renderTabs() {
+  $('tabs').replaceChildren(...runs().map((r, i) => {
+    const done = st.marks.every((_, m) => r.marks[m] != null);
+    const b = h('button', { type: 'button', class: i === st.active ? 'on' : '' }, `Åk ${i + 1}`, h('span', { class: 'dot' + (done ? ' done' : '') }));
+    b.addEventListener('click', () => selectRun(i));
+    return b;
+  }));
+  const first = st.active === 0;
+  show($('addrow'), first);
+  $('mark-help').textContent = first
+    ? 'Börja med åk 1. Stega fram till startpunkten och tryck "Sätt här". Lägg sedan till 3–5 portar som syns i alla filmer, och målet om det syns. Markera när pjäxorna passerar porten.'
+    : `Markera samma punkter i åk ${st.active + 1}. Filmen hoppar till en uppskattad plats; stega tills pjäxorna är vid porten.`;
+  $('run-name').textContent = `Åk ${st.active + 1}`;
+}
+let chain = Promise.resolve();
+function setT(t) {
+  const r = runs()[st.active];
+  t = Math.min(Math.max(0, t), Math.max(0, r.v.duration - 0.02));
+  r.t = t;
+  $('scrub').value = t;
+  $('t-txt').textContent = fmt(t);
+  chain = chain.then(async () => { if (r.t !== t) return; await seek(r.v, t); drawTo($('view'), r.v); });
+  return chain;
+}
+$('scrub').addEventListener('input', (e) => setT(+e.target.value));
+document.querySelectorAll('.steps button').forEach((b) => b.addEventListener('click', () => {
+  const r = runs()[st.active], d = b.dataset.d;
+  setT(r.t + (d.endsWith('f') ? parseFloat(d) / r.fps : parseFloat(d)));
+}));
+function renderMarks() {
+  const r = runs()[st.active];
+  $('marks').replaceChildren(...st.marks.map((name, m) => {
+    const t = r.marks[m];
+    const setBtn = h('button', { type: 'button', class: t != null ? 'set' : '' }, t != null ? 'Ändra' : 'Sätt här');
+    setBtn.addEventListener('click', () => { r.marks[m] = r.t; renderMarks(); renderTabs(); renderTable(); });
+    const go = t != null ? h('button', { type: 'button', class: 'go' }, fmt(t)) : h('span', { class: 't' }, '–');
+    if (t != null) go.addEventListener('click', () => setT(t));
+    const label = h('b', {}, name);
+    if (st.active === 0 && m > 0) {
+      const del = h('button', { type: 'button', class: 'go', style: 'color:var(--t2);margin-left:8px', 'aria-label': 'Ta bort' }, '✕');
+      del.addEventListener('click', () => { st.marks.splice(m, 1); for (const x of runs()) x.marks.splice(m, 1); renumber(); renderMarks(); renderTabs(); renderTable(); });
+      return h('div', { class: 'mark' }, h('span', {}, label, del), go, setBtn);
+    }
+    return h('div', { class: 'mark' }, label, go, setBtn);
+  }));
+}
+function renumber() { let k = 0; st.marks = st.marks.map((n, i) => i === 0 ? 'Start' : n === 'Mål' ? 'Mål' : `Mellantid ${++k}`); }
+function addMark(finish) {
+  const r = runs()[0];
+  if (r.marks[0] == null) { showErr('Sätt startpunkten först.'); return; }
+  hideErr();
+  if (r.t <= r.marks[0]) { showErr('Mellantiden måste ligga efter startpunkten.'); return; }
+  let at = st.marks.indexOf('Mål');
+  if (finish) { if (at >= 0) { r.marks[at] = r.t; } else { st.marks.push('Mål'); r.marks[st.marks.length - 1] = r.t; } }
+  else {
+    if (at < 0) at = st.marks.length;
+    st.marks.splice(at, 0, 'Mellantid');
+    for (const x of runs()) x.marks.splice(at, 0, x === r ? r.t : null);
+  }
+  // håll ordningen efter tid i åk 1
+  const order = st.marks.map((n, i) => i).sort((a, b) => (r.marks[a] ?? 1e9) - (r.marks[b] ?? 1e9));
+  st.marks = order.map(i => st.marks[i]);
+  for (const x of runs()) { const m = x.marks.slice(); x.marks = order.map(i => m[i]); }
+  renumber(); renderMarks(); renderTabs(); renderTable();
+}
+$('add-split').addEventListener('click', () => addMark(false));
+$('add-finish').addEventListener('click', () => addMark(true));
+
+// ---------- 3. tabell ----------
+function sections() {
+  const rs = runs();
+  if (rs.length < 2 || st.marks.length < 2) return null;
+  if (!rs.every(r => st.marks.every((_, m) => r.marks[m] != null))) return null;
+  const out = [];
+  for (let m = 1; m < st.marks.length; m++) out.push({ namn: `${st.marks[m - 1]} → ${st.marks[m]}`, from: m - 1, to: m, tider: rs.map(r => r.marks[m] - r.marks[m - 1]) });
+  return out;
+}
+function renderTable() {
+  const secs = sections();
+  show($('table-card'), !!secs);
+  if (!secs) return;
+  const rs = runs();
+  const totals = rs.map(r => r.marks[st.marks.length - 1] - r.marks[0]);
+  const bad = [...secs.flatMap(s => s.tider), ...totals].some(t => t <= 0);
+  const cells = (arr) => {
+    const best = Math.min(...arr), worst = Math.max(...arr);
+    return arr.map(t => h('td', { class: arr.length > 1 && t === best ? 'best' : arr.length > 1 && t === worst && worst - best >= 0.005 ? 'worst' : '' }, fmt(t), h('span', { class: 'd' }, t === best ? 'bäst' : '+' + (t - best).toFixed(2).replace('.', ','))));
+  };
+  const rows = [h('tr', {}, h('th', {}, 'Sektion'), rs.map((_, i) => h('th', {}, `Åk ${i + 1}`)))];
+  for (const s of secs) rows.push(h('tr', {}, h('td', {}, s.namn), cells(s.tider)));
+  rows.push(h('tr', { class: 'total' }, h('td', {}, 'Totalt'), cells(totals)));
+  if (rs.some(r => r.official)) rows.push(h('tr', {}, h('td', {}, 'Officiell tid'), rs.map(r => h('td', {}, r.official ? fmt(r.official) : '–'))));
+  $('table').replaceChildren(...rows);
+  const fps = Math.min(...rs.map(r => r.fps));
+  $('table-note').textContent = bad ? 'Någon markering ligger i fel ordning – kontrollera portarna.' :
+    `Tiderna är mätta ur filmerna och kan skilja ungefär en bildruta per markering (${(1 / fps).toFixed(2).replace('.', ',')} s vid ${fps} bilder/s).`;
+  $('analyze').disabled = bad;
+}
+
+// ---------- 4. AI: var försvinner tiden? ----------
+$('analyze').addEventListener('click', analyze);
+async function analyze() {
+  hideErr();
+  const secs = sections(); if (!secs) return;
+  const { data: { session } } = st.supa ? await st.supa.auth.getSession() : { data: {} };
+  if (!session) { show($('login-msg'), true); showErr('Logga in i Peak Fitness för att få AI-analysen.'); return; }
+  const rs = runs();
+  // De två sektioner där skillnaden är störst
+  const ranked = secs.map(s => ({ ...s, spread: Math.max(...s.tider) - Math.min(...s.tider) })).sort((a, b) => b.spread - a.spread).slice(0, 2);
+  const bilder = [], thumbs = [];
+  $('analyze').disabled = true; show($('loading'), true);
+  $('loading-txt').textContent = 'Plockar ut bilder…';
+  try {
+    for (const s of ranked) {
+      const fast = s.tider.indexOf(Math.min(...s.tider)), slow = s.tider.indexOf(Math.max(...s.tider));
+      for (const [ri, roll] of [[fast, 'snabbast'], [slow, 'långsammast']]) {
+        const r = rs[ri], a = r.marks[s.from], b = r.marks[s.to];
+        for (const [k, del] of [[0, 'början'], [1 / 3, 'en tredjedel'], [2 / 3, 'två tredjedelar'], [1, 'slutet']]) {
+          await seek(r.v, a + (b - a) * k);
+          const url = still(r.v);
+          bilder.push({ t: a + (b - a) * k - r.marks[0], data: url.split(',')[1], etikett: `${s.namn}, Åk ${ri + 1} (${roll} här), ${del} av sektionen` });
+          thumbs.push({ url, label: `Åk ${ri + 1} · ${del}` });
+        }
+      }
+    }
+    const tider = {
+      akn: rs.map((r, i) => ({ namn: `Åk ${i + 1}`, officiell: r.official })),
+      sektioner: secs.map(s => ({ namn: s.namn, tider: s.tider })),
+      totalt: rs.map((r, i) => `Åk ${i + 1} ${(r.marks[st.marks.length - 1] - r.marks[0]).toFixed(2)} s`).join(', ')
+    };
+    const prefs = (() => { try { return JSON.parse(localStorage.getItem('peak_alpin_prefs') || '{}'); } catch { return {}; } })();
+    const info = { disciplin: prefs.disciplin || 'okänd', niva: prefs.niva, alder: prefs.alder, vinkel: 'Från sidan, samma plats alla åk', akarens_fokus: prefs.akarens, coachens_fokus: prefs.coachens };
+    const t0 = Date.now();
+    const tick = setInterval(() => { $('loading-txt').textContent = `AI-coachen jämför åken… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+    let data;
+    try {
+      const res = await fetch('/api/alpin-analys', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ mode: 'tid', info, tider, bilder }) });
+      data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Fel från servern (${res.status})`);
+    } finally { clearInterval(tick); }
+    renderResult(data.analys, ranked, thumbs);
+  } catch (e) {
+    showErr(e.message === 'Failed to fetch' ? 'Ingen kontakt med servern. Kontrollera nätet och försök igen.' : e.message);
+  } finally { $('analyze').disabled = false; show($('loading'), false); }
+}
+function renderResult(a, ranked, thumbs) {
+  const nodes = [h('section', { class: 'card' }, h('h2', {}, 'Var tiden finns'), h('p', { class: 'headline' }, a.huvudbudskap),
+    h('p', { class: 'p' }, h('b', {}, 'Gör så här: '), a.viktigaste_atgard), h('p', { class: 'small' }, a.sammanfattning))];
+  for (const s of a.sektioner) {
+    const pics = (s.bilder || []).filter(n => thumbs[n - 1]).map(n => h('figure', {}, h('img', { src: thumbs[n - 1].url, alt: thumbs[n - 1].label }), h('figcaption', {}, `${n} · ${thumbs[n - 1].label}`)));
+    nodes.push(h('section', { class: 'card' },
+      h('div', { style: 'display:flex;justify-content:space-between;gap:8px;align-items:baseline' }, h('b', { style: 'font-size:15px' }, s.sektion), h('span', { class: 'tag' }, s.typ)),
+      h('p', { class: 'p' }, s.vad_skiljer), h('p', { class: 'p' }, h('b', {}, 'Åtgärd: '), s.rad), h('p', { class: 'cue' }, '”' + s.cue + '”'),
+      pics.length ? h('div', { class: 'thumbs' }, pics) : null));
+  }
+  if (a.osakerhet) nodes.push(h('p', { class: 'small', style: 'padding:0 4px' }, 'Osäkerhet: ' + a.osakerhet));
+  $('result').replaceChildren(...nodes); show($('result'), true);
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showErr(m) { $('err').textContent = m; show($('err'), true); }
+function hideErr() { show($('err'), false); }
+
+renderRuns();
+(async () => {
+  try {
+    st.supa = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.anonKey);
+    const { data: { session } } = await st.supa.auth.getSession();
+    show($('login-msg'), !session);
+  } catch { show($('login-msg'), true); }
+})();
+</script>
+</body>
+</html>

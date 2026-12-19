@@ -3,7 +3,7 @@
 // och svarar med strukturerad JSON (se SVARSSCHEMA).
 // Bara inloggade Supabase-användare — samma JWT-kontroll som /api/claude.
 
-import { SYSTEM_PROMPT, SVARSSCHEMA } from './_alpin-kunskap.js';
+import { SYSTEM_PROMPT, SVARSSCHEMA, TID_PROMPT, TID_SCHEMA } from './_alpin-kunskap.js';
 
 const SUPABASE_URL = 'https://nabylfjkuxoucliedhmz.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hYnlsZmprdXhvdWNsaWVkaG16Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyOTExNTksImV4cCI6MjEwNDg2NzE1OX0.Rvk004ASwjHHid36xLZqbpxOzl8OsyvN17IDlQBeowI';
@@ -63,16 +63,29 @@ export default async function handler(req, res) {
     `Tidigare analys på samma disciplin: ${txt(info.tidigare, 1500) || 'ingen – detta är första analysen'}`
   ].join('\n');
 
+  const tidslage = body.mode === 'tid';
+  let tidText = '';
+  if (tidslage) {
+    const tt = body.tider || {};
+    const akn = (Array.isArray(tt.akn) ? tt.akn : []).slice(0, 4).map((a) => txt(a?.namn, 30) + (Number(a?.officiell) > 0 ? ` (officiell tid ${Number(a.officiell).toFixed(2)} s)` : ''));
+    const sek = (Array.isArray(tt.sektioner) ? tt.sektioner : []).slice(0, 12).map((x) =>
+      `- ${txt(x?.namn, 60)}: ` + (Array.isArray(x?.tider) ? x.tider : []).slice(0, 4).map((v, i) => `${akn[i] || 'Åk ' + (i + 1)} ${Number(v).toFixed(2)} s`).join(', '));
+    tidText = `Åk: ${akn.join(', ')}\nSektionstider ur filmen:\n${sek.join('\n')}\nTotalt från start till sista markeringen: ${txt(tt.totalt, 300)}`;
+  }
+
   const rattelser = await hamtaCoachkontext(authHeader);
   const rattelseText = byggRattelseText(rattelser);
 
-  const content = [{ type: 'text', text: `Underlag för analysen\n${kontext}${rattelseText ? '\n\n' + rattelseText : ''}\n\nHär kommer ${bilder.length} bilder ur filmen i tidsordning.` }];
+  const content = [{ type: 'text', text: `Underlag för analysen\n${kontext}${tidText ? '\n\nTidsjämförelse\n' + tidText : ''}${rattelseText ? '\n\n' + rattelseText : ''}\n\nHär kommer ${bilder.length} bilder${tidslage ? ', grupperade per sektion och åk' : ' ur filmen i tidsordning'}.` }];
   bilder.forEach((b, i) => {
     const t = Number(b.t);
-    content.push({ type: 'text', text: `Bild ${i + 1} – ${Number.isFinite(t) ? t.toFixed(1).replace('.', ',') + ' s' : ''}` });
+    const etikett = tidslage && txt(b.etikett, 160) ? ` – ${txt(b.etikett, 160)}` : '';
+    content.push({ type: 'text', text: `Bild ${i + 1}${etikett} – ${Number.isFinite(t) ? t.toFixed(2).replace('.', ',') + ' s' : ''}` });
     content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b.data } });
   });
-  content.push({ type: 'text', text: 'Analysera åkningen enligt referensramen och svara enligt schemat. Bildnummer i "bilder" avser numren ovan.' });
+  content.push({ type: 'text', text: tidslage
+    ? 'Förklara var tiden vinns och tappas enligt läget för tidsjämförelse och svara enligt schemat. Bildnummer i "bilder" avser numren ovan.'
+    : 'Analysera åkningen enligt referensramen och svara enligt schemat. Bildnummer i "bilder" avser numren ovan.' });
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'API-nyckel saknas på servern (ANTHROPIC_API_KEY ej satt)' });
@@ -89,11 +102,11 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         model: 'claude-opus-5-5',
         max_tokens: 16000,
-        system: SYSTEM_PROMPT,
+        system: tidslage ? SYSTEM_PROMPT + TID_PROMPT : SYSTEM_PROMPT,
         messages: [{ role: 'user', content }],
         output_config: {
           effort: body.effort === 'low' ? 'low' : 'medium',
-          format: { type: 'json_schema', schema: SVARSSCHEMA }
+          format: { type: 'json_schema', schema: tidslage ? TID_SCHEMA : SVARSSCHEMA }
         },
         fallbacks: 'default'
       })

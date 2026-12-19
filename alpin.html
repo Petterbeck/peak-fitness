@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Peak Fitness Alpin</title>
+<meta name="theme-color" content="#e8440a">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+:root{--bg:#f7f7f4;--surface:#fff;--t1:#13120e;--t2:#68655c;--line:rgba(19,18,14,.09);--accent:#e8440a;--accent-bg:#fde8df;--accent-ink:#a3300a;--ai:#3f37b8;--ai-bg:#e7e5fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--t1)}
+.app{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 60px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px}
+h1{margin:2px 0 0;font-size:27px;font-weight:800;letter-spacing:-.4px}
+h2{margin:8px 4px 0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2)}
+.kicker{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ai)}
+.small{font-size:12px;color:var(--t2);margin:0;line-height:1.4}
+a.tool{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--t1);text-decoration:none}
+.ic{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--accent-bg)}
+.tool b{display:block;font-size:16px}
+.tool span.txt{flex:1;display:flex;flex-direction:column;gap:2px}
+.chev{color:var(--t2);font-size:20px}
+.soon{display:flex;gap:12px;align-items:center;border:1px dashed rgba(19,18,14,.16);border-radius:14px;padding:12px 14px;color:var(--t2)}
+.soon b{display:block;font-size:14px;color:var(--t1)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <p class="kicker">Peak Fitness</p>
+      <h1>Alpin</h1>
+    </div>
+    <a href="/" class="small" style="font-weight:700;text-decoration:none">Till appen</a>
+  </header>
+  <p class="small" style="padding:0 4px;font-size:14px">Verktyg för att analysera åkningen och följa utvecklingen i teknik och tid. Prototyp.</p>
+
+  <h2>Analys</h2>
+  <a class="tool" href="/alpin-ai"><span class="ic">🎥</span><span class="txt"><b>Videoanalys</b><span class="small">Djupanalys av ett åk med AI-coachen. Coachen kan rätta och lära den.</span></span><span class="chev">›</span></a>
+  <a class="tool" href="/alpin-tid"><span class="ic">⏱️</span><span class="txt"><b>Tidsjämförelse</b><span class="small">2–3 åk samma dag: var du vinner och tappar tid, och varför.</span></span><span class="chev">›</span></a>
+  <a class="tool" href="/alpin-ghost"><span class="ic">👻</span><span class="txt"><b>Spökåk</b><span class="small">Två åk i samma bana i en film, det ena som spöke.</span></span><span class="chev">›</span></a>
+
+  <h2>Kommer</h2>
+  <div class="soon"><span class="ic" style="background:#f0f0ec">📓</span><span><b>Dagbok</b><span class="small">Logga pass, åk och känsla.</span></span></div>
+  <div class="soon"><span class="ic" style="background:#f0f0ec">🎯</span><span><b>Mål och fokus</b><span class="small">Kortsiktiga teknikmål och coachens fokus.</span></span></div>
+  <div class="soon"><span class="ic" style="background:#f0f0ec">🗓️</span><span><b>Plan</b><span class="small">Träningsplan från coach och fyscoach.</span></span></div>
+  <div class="soon"><span class="ic" style="background:#f0f0ec">📈</span><span><b>Utvecklingsindex</b><span class="small">Hur teknik och tid utvecklas mot dina mål.</span></span></div>
+</div>
+</body>
+</html>

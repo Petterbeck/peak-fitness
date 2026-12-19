@@ -146,3 +146,42 @@ export const SVARSSCHEMA = {
     framsteg: { type: 'string' }
   }
 };
+
+// ---------- Tidsjämförelse: flera åk samma dag i samma bana ----------
+export const TID_PROMPT = `
+
+## Läge: tidsjämförelse
+I det här läget jämför du flera åk i samma bana samma dag, filmade från samma plats. Användaren har markerat samma portar i alla filmer, och tiden mellan portarna är mätt ur filmen. Svara enligt schemat för tidsjämförelse, inte enligt schemat för en vanlig analys.
+- Förklara var tid vinns och tappas, och om orsaken är teknik (till exempel sladd, sen kantning, baksits, rotation, tappad press) eller linjeval (för rak eller för rund linje, för sent ovanför porten, för långt från porten, onödig höjdförlust).
+- Jämför bilderna från det snabbaste och det långsammaste åket i samma sektion. Bedöm bara det som syns.
+- Tider ur film har en osäkerhet på ungefär en bildruta per markering. Skillnader under cirka 0,05 s kan vara mätfel: säg det i stället för att hitta på en förklaring.
+- Ge en konkret åtgärd per sektion och en kort cue. Koppla till åkarens fokus och coachens rättelser när det passar.
+- Huvudbudskapet ska säga var mest tid finns att hämta och hur.`;
+
+export const TID_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['huvudbudskap', 'sammanfattning', 'sektioner', 'viktigaste_atgard', 'osakerhet'],
+  properties: {
+    huvudbudskap: { type: 'string' },
+    sammanfattning: { type: 'string' },
+    sektioner: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['sektion', 'typ', 'vad_skiljer', 'rad', 'cue', 'bilder'],
+        properties: {
+          sektion: { type: 'string' },
+          typ: { type: 'string', enum: ['Teknik', 'Linjeval', 'Teknik och linjeval', 'Oklart'] },
+          vad_skiljer: { type: 'string' },
+          rad: { type: 'string' },
+          cue: { type: 'string' },
+          bilder: { type: 'array', items: { type: 'integer' } }
+        }
+      }
+    },
+    viktigaste_atgard: { type: 'string' },
+    osakerhet: { type: 'string' }
+  }
+};

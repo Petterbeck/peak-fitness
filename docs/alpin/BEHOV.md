@@ -72,3 +72,15 @@ Råtid säger lite när banorna skiljer sig, så tiden behöver sättas i relati
 - För varje åk: teknikbetyget på åkarens fokusområde och den relativa tiden.
 - Visa båda över tid i samma graf: blir fokusområdet bättre, och krymper samtidigt avståndet till referensen?
 - AI-coachen kan då säga till exempel: "Knävinklarna kommer tidigare i 7 av 10 åk, och du är 1,2 % närmare referensen än förra veckan."
+
+### Modulstruktur
+Peak Fitness Alpin är en egen modul (`/alpin`) med verktyg:
+- **Byggda (prototyp):** Videoanalys (djupanalys med AI-coach och coachens rättelser), Tidsjämförelse (2–3 åk samma dag med mellantider) och Spökåk.
+- **Kommer:** Dagbok, Mål och fokus, Plan, Utvecklingsindex.
+
+### Utvecklingsindex (idé)
+Som Progress Score i Peak Fitness (0–100), men för alpint. Förslag på delar:
+- teknikbetyget på åkarens fokusområden över tid (från analyserna och coachens bedömning)
+- relativ tid mot referens samma dag (procent efter), trenden
+- måluppfyllelse: kortsiktiga teknikmål som coachen bedömt som uppnådda
+- träningsmängd: antal pass och åk (från dagboken)

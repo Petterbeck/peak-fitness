@@ -160,6 +160,13 @@ Login-sidan har en "Installera app"-knapp:
 - **Automatisk synk:** jämför kameravyerna (A var 1,5 s, B var 0,5 s) och väljer förskjutningen där vyerna liknar varandra mest. Det ger ungefär samma position i banan, inte exakt samma tid efter start, så för en exakt tidsjämförelse ställer man båda på startgrinden.
 - **Kända begränsningar:** stillastående personer i B kan synas som spöken; vida vyer med lite struktur (övre delen av backen) matchar sämre; filmerna bör tas från ungefär samma plats.
 
+## Tidsjämförelse Alpin (prototyp)
+
+- **Sida:** `/alpin-tid` (`alpin-tid.html`). Startsidan för modulen är `/alpin` (`alpin.html`), länkad från Coach-fliken.
+- **Flöde:** 2–3 filmer från samma plats. Startpunkt, mellantider och mål markeras för hand i åk 1 och sedan samma portar i övriga åk (filmen hoppar till en uppskattad plats). Bildtakten mäts när filmen laddas, så "±1 bild" stegar rätt.
+- **Tabell:** tid per sektion, bäst och sämst markerade, totalt och officiell tid om den har angetts.
+- **AI:** de två sektioner där skillnaden är störst skickas till `/api/alpin-analys` med `mode: 'tid'`: 4 bilder från det snabbaste och 4 från det långsammaste åket per sektion, plus alla tider. Servern använder `TID_PROMPT` och `TID_SCHEMA` i `api/_alpin-kunskap.js` och tar med coachens rättelser.
+
 ## Git-flow
 
 Erik är på Petterbeck-konto (Windows Credential Manager cachar det).
