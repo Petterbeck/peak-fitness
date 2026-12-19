@@ -65,6 +65,20 @@ ul.list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;fo
 .big-frame{width:100%;border-radius:12px}
 .hidden{display:none!important}
 a{color:#cc3d08}
+.headline{margin:0;font-size:17px;font-weight:800;line-height:1.35}
+ol.key{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+ol.key li{font-size:15px;line-height:1.35}ol.key li::marker{font-weight:800;color:var(--ai)}
+ol.key b{display:block}ol.key .cue{display:block;font-size:14px}
+.corr-row{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.with-mic{display:flex;gap:6px;align-items:flex-start}.with-mic>input,.with-mic>textarea{flex:1}
+.mic{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:#fff;font-size:18px;cursor:pointer}
+.mic.rec{background:#c62828;border-color:#c62828;color:#fff;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.6}}
+.linkbtn{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ai);padding:6px 4px}
+.ord{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center}
+label.inline{flex-direction:row;align-items:center;gap:6px}label.inline select{width:auto;min-height:36px;padding:4px 8px}
+.lbl{font-size:12px;font-weight:700;color:var(--t2)}
+.coachnote{border-color:var(--accent);background:var(--accent-bg)}
 </style>
 </head>
 <body>
@@ -101,7 +115,7 @@ a{color:#cc3d08}
     <label>Mitt fokus just nu
       <input type="text" id="f-akarens" placeholder="t.ex. tidig kantning ovanför porten">
     </label>
-    <label>Coachens fokus just nu
+    <label>Coachens fokus just nu <span class="small" id="coach-hint" style="font-weight:600;color:var(--accent-ink)"></span>
       <input type="text" id="f-coachens" placeholder="t.ex. stilla överkropp">
     </label>
     <label>Fråga eller kommentar (valfritt)
@@ -360,6 +374,8 @@ $('analyze').addEventListener('click', async () => {
     try { save(list); } catch { entry.thumbs = []; save(list); }
     renderResult(entry, frames);
     renderHistory();
+    // Spara i molnet i bakgrunden, så att analysen kan delas och rättas
+    saveToCloud(entry).catch((e) => console.warn('molnet', e.message || e));
   } catch (e) {
     fail(e.message === 'Failed to fetch' ? 'Ingen kontakt med servern. Kontrollera nätet och försök igen.' : e.message);
   } finally {
@@ -380,11 +396,13 @@ async function shrink(url) {
 function fail(msg) { const e = $('error'); e.textContent = msg; show(e, true); }
 
 // ---------- resultat ----------
+const ROLL = 'peak_alpin_roll';
 function setFeedback(id, i, val) {
   const list = load(); const a = list.find(x => x.id === id); if (!a) return;
   a.feedback[i] = a.feedback[i] === val ? undefined : val; save(list);
   return a;
 }
+function updateLocal(id, fn) { const list = load(); const a = list.find(x => x.id === id); if (a) { fn(a); try { save(list); } catch {} } }
 
 function renderResult(entry, liveFrames) {
   currentId = entry.id;
@@ -392,56 +410,239 @@ function renderResult(entry, liveFrames) {
   const pics = liveFrames || entry.thumbs || [];
   const tagFor = (k) => k === 'Åkarens fokus' ? 'tag tag-jag' : k === 'Coachens fokus' ? 'tag tag-coach' : 'tag tag-ai';
   const nodes = [];
-  nodes.push(h('section', { class: 'card' },
-    h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('h2', {}, 'Analys'), h('span', { class: 'small' }, `${entry.info.disciplin} · ${new Date(entry.datum).toLocaleDateString('sv-SE')}`)),
-    h('div', { class: 'score' }, h('b', {}, a.helhetsbetyg), h('p', { class: 'p', style: 'font-weight:600' }, a.sammanfattning)),
-    a.framsteg ? h('p', { class: 'small', style: 'color:var(--ok);font-weight:700' }, a.framsteg) : null));
-  if (!a.filmkvalitet.tillracklig || a.filmkvalitet.kommentar) nodes.push(h('div', { class: a.filmkvalitet.tillracklig ? 'card' : 'warn' }, h('p', { class: 'p' }, (a.filmkvalitet.tillracklig ? 'Om filmen: ' : 'Filmen räcker inte för en full analys: ') + a.filmkvalitet.kommentar)));
+
+  // --- Det viktigaste: kort och läsbart ---
+  const top = h('section', { class: 'card' },
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('h2', {}, 'Det viktigaste'), h('span', { class: 'small' }, `${entry.info.disciplin} · ${new Date(entry.datum).toLocaleDateString('sv-SE')}`)),
+    h('div', { class: 'score' }, h('b', {}, a.helhetsbetyg), h('p', { class: 'headline' }, a.huvudbudskap || a.sammanfattning)),
+    a.fokuspunkter.length ? h('ol', { class: 'key' }, a.fokuspunkter.map(p => h('li', {}, h('b', {}, p.rubrik), h('span', { class: 'cue' }, '”' + p.cue + '”')))) : null,
+    a.ovningar[0] ? h('p', { class: 'p' }, h('b', {}, 'Övning: '), `${a.ovningar[0].namn} – ${a.ovningar[0].dos}`) : null,
+    a.framsteg ? h('p', { class: 'small', style: 'color:var(--ok);font-weight:700' }, a.framsteg) : null);
+  nodes.push(top);
+  if (!a.filmkvalitet.tillracklig) nodes.push(h('div', { class: 'warn' }, h('p', { class: 'p' }, 'Filmen räcker inte för en full analys: ' + a.filmkvalitet.kommentar)));
   if (a.sakerhet?.length) nodes.push(h('div', { class: 'err' }, h('b', {}, 'Skaderisk att se upp med'), h('ul', { class: 'list', style: 'margin-top:6px' }, a.sakerhet.map(s => h('li', {}, s)))));
-  if (pics.length) { const strip = h('div', { class: 'frames' }); renderFrames(strip, pics, []); nodes.push(h('section', { class: 'card' }, h('h2', {}, 'Bilderna AI-coachen såg'), strip)); }
-  if (a.fokuspunkter.length) nodes.push(h('h2', { style: 'padding:4px 4px 0' }, 'Fokuspunkter'));
+
+  // --- Detaljerad analys, fälls ut ---
+  const det = [];
+  det.push(h('section', { class: 'card' }, h('h2', {}, 'Sammanfattning'), h('p', { class: 'p' }, a.sammanfattning),
+    a.filmkvalitet.tillracklig && a.filmkvalitet.kommentar ? h('p', { class: 'small' }, 'Om filmen: ' + a.filmkvalitet.kommentar) : null));
+  if (pics.length) { const strip = h('div', { class: 'frames' }); renderFrames(strip, pics, []); det.push(h('section', { class: 'card' }, h('h2', {}, 'Bilderna AI-coachen såg'), strip)); }
   a.fokuspunkter.forEach((p, i) => {
-    const fbRow = h('div', { class: 'fb' }, h('span', { class: 'small' }, 'Stämmer?'));
-    for (const val of ['Stämmer', 'Delvis', 'Fel']) {
-      const b = h('button', { type: 'button', class: entry.feedback?.[i] === val ? 'on' : '' }, val);
-      b.addEventListener('click', () => { const upd = setFeedback(entry.id, i, val); if (upd) { entry.feedback = upd.feedback; [...fbRow.querySelectorAll('button')].forEach(x => x.classList.toggle('on', x.textContent === entry.feedback[i])); } });
-      fbRow.append(b);
-    }
     const times = (p.bilder || []).filter(n => pics[n - 1]).map(n => `bild ${n} (${sek(pics[n - 1].t)})`).join(', ');
-    nodes.push(h('section', { class: 'card fp' },
+    det.push(h('section', { class: 'card fp' },
       h('div', { class: 'fp-head' }, h('span', { class: 'fp-n' }, i + 1), h('span', { class: 'fp-title' }, p.rubrik), h('span', { class: tagFor(p.kalla) }, p.kalla)),
       h('p', { class: 'p' }, p.vad_som_hander),
       h('p', { class: 'p muted' }, p.varfor_det_kostar),
       h('p', { class: 'cue' }, '”' + p.cue + '”'),
-      h('p', { class: 'small' }, p.delomrade + (times ? ' · ' + times : '')),
-      fbRow));
+      h('p', { class: 'small' }, p.delomrade + (times ? ' · ' + times : ''))));
   });
-  if (a.styrkor.length) nodes.push(h('section', { class: 'card' }, h('h2', {}, 'Styrkor'), h('ul', { class: 'list' }, a.styrkor.map(s => h('li', {}, s)))));
+  if (a.styrkor.length) det.push(h('section', { class: 'card' }, h('h2', {}, 'Styrkor'), h('ul', { class: 'list' }, a.styrkor.map(s => h('li', {}, s)))));
   const cats = a.delomraden.filter(c => c.namn !== 'Fartgrenar' || c.bedomd);
-  if (cats.length) nodes.push(h('section', { class: 'card', style: 'gap:0' }, h('h2', { style: 'padding-bottom:6px' }, 'Delområden'), cats.map(c => h('div', { class: 'cat' },
+  if (cats.length) det.push(h('section', { class: 'card', style: 'gap:0' }, h('h2', { style: 'padding-bottom:6px' }, 'Delområden'), cats.map(c => h('div', { class: 'cat' },
     h('div', { class: 'cat-head' }, h('span', {}, c.namn), h('span', { class: c.bedomd ? '' : 'muted' }, c.bedomd ? `${c.score}/100` : 'Inte bedömt')),
     c.bedomd ? h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(0, Math.min(100, c.score))}%` })) : null,
     h('p', { class: 'small' }, c.kommentar)))));
-  if (a.ovningar.length) nodes.push(h('section', { class: 'card' }, h('h2', {}, 'Föreslagna övningar'), a.ovningar.map(o => h('div', { style: 'display:flex;flex-direction:column;gap:2px;padding-top:4px' },
+  if (a.ovningar.length) det.push(h('section', { class: 'card' }, h('h2', {}, 'Föreslagna övningar'), a.ovningar.map(o => h('div', { style: 'display:flex;flex-direction:column;gap:2px;padding-top:4px' },
     h('b', { style: 'font-size:14px' }, o.namn), h('p', { class: 'p muted' }, o.beskrivning), h('p', { class: 'small' }, `${o.dos}${o.for_fokuspunkt ? ' · fokuspunkt ' + o.for_fokuspunkt : ''}`)))));
-  if (a.fyskoppling.length) nodes.push(h('section', { class: 'card' }, h('h2', {}, 'Koppling till fysträning'), h('ul', { class: 'list' }, a.fyskoppling.map(f => h('li', {}, h('b', {}, f.fel + ': '), f.traning)))));
+  if (a.fyskoppling.length) det.push(h('section', { class: 'card' }, h('h2', {}, 'Koppling till fysträning'), h('ul', { class: 'list' }, a.fyskoppling.map(f => h('li', {}, h('b', {}, f.fel + ': '), f.traning)))));
+  const detWrap = h('div', { class: 'hidden', style: 'display:flex;flex-direction:column;gap:12px' }, det);
+  const toggle = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Visa hela analysen ▾');
+  toggle.addEventListener('click', () => { const open = detWrap.classList.contains('hidden'); show(detWrap, open); toggle.textContent = open ? 'Dölj hela analysen ▴' : 'Visa hela analysen ▾'; });
+  nodes.push(toggle, detWrap);
+
+  // --- Stämmer det? Rätta och lär AI-coachen ---
+  nodes.push(renderCorrection(entry));
   nodes.push(h('section', { class: 'card' },
     h('p', { class: 'small' }, 'AI-coachen är ett stöd, inte sista ordet. Stäm av fokuspunkterna med din coach.'),
-    h('button', { class: 'btn btn-primary', type: 'button', onclick: () => shareWithCoach(entry.id) }, 'Dela med coach')));
+    entry.ar_agare === false ? null : h('button', { class: 'btn btn-primary', type: 'button', onclick: () => shareWithCoach(entry) }, 'Dela med coach')));
   el.replaceChildren(...nodes);
   show(el, true);
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function shareWithCoach(id) {
-  const e = load().find(x => x.id === id); if (!e) return;
-  const a = e.analys;
-  const text = [`AI-analys ${e.info.disciplin}, ${new Date(e.datum).toLocaleDateString('sv-SE')} – betyg ${a.helhetsbetyg}/100`, a.sammanfattning, '',
-    ...a.fokuspunkter.map((p, i) => `${i + 1}. ${p.rubrik} – ${p.cue}${e.feedback?.[i] ? ` (jag: ${e.feedback[i]})` : ''}`), '',
-    'Övningar: ' + a.ovningar.map(o => `${o.namn} (${o.dos})`).join('; ')].join('\n');
+function renderCorrection(entry) {
+  const a = entry.analys;
+  const r = entry.rattelse || {};
+  const st = {
+    punkter: a.fokuspunkter.map((p, i) => ({ rubrik: p.rubrik, cue: p.cue, bedomning: r.punkter?.[i]?.bedomning || entry.feedback?.[i] || null, omskrivning: r.punkter?.[i]?.omskrivning || '' })),
+    fokus: r.fokus || '', moment: r.moment || '', ordlista: (r.ordlista || []).map(o => ({ ...o })), kommentar: r.kommentar || ''
+  };
+  const roll = h('select', { 'aria-label': 'Jag svarar som' }, h('option', { value: 'akare' }, 'Åkare'), h('option', { value: 'coach' }, 'Coach'));
+  roll.value = entry.ar_agare === false ? 'coach' : (r.roll || localStorage.getItem(ROLL) || 'akare');
+  roll.addEventListener('change', () => localStorage.setItem(ROLL, roll.value));
+
+  const rows = st.punkter.map((p, i) => {
+    const area = h('textarea', { placeholder: 'Så här skulle jag säga det…' }); area.value = p.omskrivning;
+    area.addEventListener('input', () => { p.omskrivning = area.value; dirty(); });
+    const edit = h('div', { class: p.omskrivning ? 'edit' : 'edit hidden' }, h('div', { class: 'with-mic' }, area, micButton(area)));
+    const fb = h('div', { class: 'fb' });
+    for (const val of ['Stämmer', 'Delvis', 'Fel']) {
+      const b = h('button', { type: 'button', class: p.bedomning === val ? 'on' : '' }, val);
+      b.addEventListener('click', () => {
+        p.bedomning = p.bedomning === val ? null : val;
+        [...fb.querySelectorAll('button[data-v]')].forEach(x => x.classList.toggle('on', x.dataset.v === p.bedomning));
+        if (entry.id && !entry.id.startsWith('moln-')) setFeedback(entry.id, i, val);
+        if (p.bedomning && p.bedomning !== 'Stämmer') show(edit, true);
+        dirty();
+      });
+      b.dataset.v = val; fb.append(b);
+    }
+    const rewrite = h('button', { type: 'button', class: 'linkbtn' }, 'Skriv om');
+    rewrite.addEventListener('click', () => { show(edit, true); area.focus(); });
+    fb.append(rewrite);
+    return h('div', { class: 'corr-row' }, h('p', { class: 'p' }, h('b', {}, `${i + 1}. ${a.fokuspunkter[i].rubrik}`)), fb, edit);
+  });
+
+  const fokus = h('input', { type: 'text', placeholder: 't.ex. tidiga knävinklar' }); fokus.value = st.fokus;
+  fokus.addEventListener('input', () => { st.fokus = fokus.value; dirty(); });
+  const moment = h('input', { type: 'text', placeholder: 't.ex. ovanför porten, svängens början' }); moment.value = st.moment;
+  moment.addEventListener('input', () => { st.moment = moment.value; dirty(); });
+  const kommentar = h('textarea', { placeholder: 't.ex. För mycket text. Säg en sak i taget.' }); kommentar.value = st.kommentar;
+  kommentar.addEventListener('input', () => { st.kommentar = kommentar.value; dirty(); });
+
+  const ordList = h('div', { style: 'display:flex;flex-direction:column;gap:6px' });
+  const drawOrd = () => ordList.replaceChildren(...st.ordlista.map((o, k) => {
+    const fran = h('input', { type: 'text', placeholder: 'AI:ns ord' }); fran.value = o.fran || '';
+    const till = h('input', { type: 'text', placeholder: 'Vårt ord' }); till.value = o.till || '';
+    fran.addEventListener('input', () => { o.fran = fran.value; dirty(); });
+    till.addEventListener('input', () => { o.till = till.value; dirty(); });
+    const del = h('button', { type: 'button', class: 'linkbtn', 'aria-label': 'Ta bort' }, '✕');
+    del.addEventListener('click', () => { st.ordlista.splice(k, 1); drawOrd(); dirty(); });
+    return h('div', { class: 'ord' }, fran, h('span', { class: 'small' }, '→'), till, del);
+  }));
+  drawOrd();
+  const addOrd = h('button', { type: 'button', class: 'linkbtn' }, '+ Lägg till ord');
+  addOrd.addEventListener('click', () => { st.ordlista.push({ fran: '', till: '' }); drawOrd(); });
+
+  const status = h('p', { class: 'small' }, entry.code ? (entry.rattelse_sparad ? 'Sparad. Nästa analys tar hänsyn till det här.' : '') : 'Sparas i telefonen. Dela med coach för att coachen ska kunna rätta.');
+  const saveBtn = h('button', { type: 'button', class: 'btn btn-ai' }, 'Spara och lär AI-coachen');
+  function dirty() { status.textContent = 'Inte sparat än.'; }
+  saveBtn.addEventListener('click', async () => {
+    const payload = {
+      punkter: st.punkter.map(p => ({ rubrik: p.rubrik, cue: p.cue, bedomning: p.bedomning, omskrivning: p.omskrivning.trim() })),
+      fokus: st.fokus.trim(), moment: st.moment.trim(), kommentar: st.kommentar.trim(),
+      ordlista: st.ordlista.filter(o => (o.till || '').trim()).map(o => ({ fran: (o.fran || '').trim(), till: o.till.trim() }))
+    };
+    saveBtn.disabled = true; status.textContent = 'Sparar…';
+    entry.rattelse = { ...payload, roll: roll.value };
+    if (!entry.id.startsWith('moln-')) updateLocal(entry.id, (x) => { x.rattelse = entry.rattelse; });
+    try {
+      if (!entry.code) await saveToCloud(entry);
+      const { error } = await supa.rpc('alpin_spara_rattelse', { p_code: entry.code, p_roll: roll.value, p_payload: payload });
+      if (error) throw error;
+      entry.rattelse_sparad = true;
+      status.textContent = roll.value === 'coach' ? 'Sparad. Åkarens nästa analys följer din rättelse, ditt fokus och dina ord.' : 'Sparad. Nästa analys tar hänsyn till det här.';
+    } catch (e) {
+      console.warn('rättelse', e);
+      status.textContent = 'Sparad i telefonen, men inte i molnet än (databasen saknar tabellerna eller nätet är borta). Då kan inte nästa analys använda den.';
+    } finally { saveBtn.disabled = false; }
+  });
+
+  return h('section', { class: 'card' },
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px' }, h('h2', {}, 'Stämmer analysen?'), h('label', { class: 'inline' }, 'Jag är', roll)),
+    h('p', { class: 'small' }, 'Bedöm punkterna och skriv om dem med era egna ord. Det du sparar lär AI-coachen hur ni vill ha det i nästa analys.'),
+    rows,
+    h('label', {}, 'Fokus framåt för åkaren', h('div', { class: 'with-mic' }, fokus, micButton(fokus))),
+    h('label', {}, 'I vilket moment (valfritt)', h('div', { class: 'with-mic' }, moment, micButton(moment))),
+    h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, h('span', { class: 'lbl' }, 'Våra ord och begrepp'), ordList, addOrd),
+    h('label', {}, 'Kommentar till AI-coachen', h('div', { class: 'with-mic' }, kommentar, micButton(kommentar))),
+    saveBtn, status);
+}
+
+// ---------- prata in (Whisper via /api/transcribe) ----------
+let rec = null;
+function micButton(target) {
+  const b = h('button', { type: 'button', class: 'mic', 'aria-label': 'Prata in' }, '🎤');
+  if (!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)) { b.disabled = true; b.title = 'Inspelning stöds inte här'; return b; }
+  b.addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (rec && rec.btn === b) { rec.mr.stop(); return; }
+    if (rec) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported?.('audio/webm') ? 'audio/webm' : MediaRecorder.isTypeSupported?.('audio/mp4') ? 'audio/mp4' : '';
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks = [];
+      rec = { mr, btn: b };
+      b.classList.add('rec'); b.textContent = '■';
+      mr.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        rec = null; b.classList.remove('rec'); b.textContent = '…'; b.disabled = true;
+        try {
+          const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/webm' });
+          const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+          const { data: { session } } = await supa.auth.getSession();
+          const r = await fetch('/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ audio: b64, mime: blob.type }) });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || 'Transkriberingsfel');
+          const t = (d.text || '').trim();
+          if (t) { target.value = target.value ? target.value.trimEnd() + ' ' + t : t; target.dispatchEvent(new Event('input')); }
+        } catch (err) { alert('Kunde inte tolka inspelningen: ' + err.message); }
+        finally { b.disabled = false; b.textContent = '🎤'; }
+      };
+      mr.start();
+    } catch (err) { rec = null; alert('Mikrofonen gick inte att starta: ' + err.message); }
+  });
+  return b;
+}
+
+// ---------- molnet: spara, dela, öppna delad ----------
+async function saveToCloud(entry) {
+  const { data, error } = await supa.from('alpin_analyser')
+    .insert({ info: entry.info, analys: entry.analys, bilder: entry.thumbs || [] })
+    .select('id, code').single();
+  if (error) throw error;
+  entry.code = data.code;
+  updateLocal(entry.id, (x) => { x.code = data.code; });
+  return data.code;
+}
+
+async function shareWithCoach(entry) {
+  const a = entry.analys;
+  let url = '';
+  try { url = location.origin + '/alpin-ai?a=' + (entry.code || await saveToCloud(entry)); } catch (e) { console.warn('dela', e); }
+  const text = url
+    ? `AI-analys av min åkning (${entry.info.disciplin}, ${new Date(entry.datum).toLocaleDateString('sv-SE')}). Öppna länken, logga in i Peak Fitness och rätta gärna analysen, så lär sig AI-coachen hur du vill ha det:`
+    : [`AI-analys ${entry.info.disciplin}, ${new Date(entry.datum).toLocaleDateString('sv-SE')} – betyg ${a.helhetsbetyg}/100`, a.huvudbudskap || a.sammanfattning, '',
+      ...a.fokuspunkter.map((p, i) => `${i + 1}. ${p.rubrik} – ${p.cue}`), '', 'Övningar: ' + a.ovningar.map(o => `${o.namn} (${o.dos})`).join('; ')].join('\n');
   try {
-    if (navigator.share) await navigator.share({ title: 'AI-analys av min åkning', text });
-    else { await navigator.clipboard.writeText(text); alert('Kopierat – klistra in i ett meddelande till din coach.'); }
+    if (navigator.share) await navigator.share(url ? { title: 'AI-analys av min åkning', text, url } : { title: 'AI-analys av min åkning', text });
+    else { await navigator.clipboard.writeText(url ? text + ' ' + url : text); alert('Kopierat – klistra in i ett meddelande till din coach.'); }
+  } catch {}
+}
+
+async function openShared(code) {
+  localStorage.setItem('peak_alpin_oppna', code);
+  const { data: { session } } = await supa.auth.getSession();
+  if (!session) { fail('Logga in i Peak Fitness för att se analysen, och öppna sedan länken igen.'); return; }
+  const { data, error } = await supa.rpc('alpin_hamta_delad', { p_code: code });
+  if (error || !data) { fail(error ? 'Kunde inte hämta analysen: ' + error.message : 'Analysen finns inte längre.'); return; }
+  localStorage.removeItem('peak_alpin_oppna');
+  const egen = (data.rattelser || []).find(r => r.egen);
+  const entry = { id: 'moln-' + data.code, code: data.code, datum: data.created_at, info: data.info, analys: data.analys, thumbs: data.bilder, feedback: {}, ar_agare: data.ar_agare,
+    rattelse: egen ? { ...egen.payload, roll: egen.roll } : null, rattelse_sparad: !!egen };
+  if (!data.ar_agare) { show($('form-view'), false); show($('history-card'), false); }
+  const coachens = (data.rattelser || []).filter(r => !r.egen && r.roll === 'coach');
+  renderResult(entry);
+  if (data.ar_agare && coachens.length) {
+    const c = coachens[0].payload;
+    $('result').prepend(h('section', { class: 'card coachnote' }, h('h2', {}, 'Din coach har rättat'),
+      c.fokus ? h('p', { class: 'p' }, h('b', {}, 'Fokus framåt: '), c.fokus + (c.moment ? ` (${c.moment})` : '')) : null,
+      (c.punkter || []).filter(p => p.omskrivning || p.bedomning).map(p => h('p', { class: 'p' }, h('b', {}, p.rubrik + ': '), [p.bedomning, p.omskrivning].filter(Boolean).join(' – '))),
+      c.kommentar ? h('p', { class: 'p' }, c.kommentar) : null));
+  }
+}
+
+// Fyll i coachens fokus från den senaste rättelsen, om fältet är tomt
+async function prefillCoachFocus() {
+  try {
+    const { data } = await supa.rpc('alpin_coachkontext');
+    const c = (data || []).find(r => r.roll === 'coach' && r.payload?.fokus);
+    if (c && !$('f-coachens').value.trim()) {
+      $('f-coachens').value = c.payload.fokus + (c.payload.moment ? ` (${c.payload.moment})` : '');
+      $('coach-hint').textContent = 'Satt av din coach';
+    }
   } catch {}
 }
 
@@ -456,7 +657,12 @@ function renderHistory() {
 
 loadPrefs();
 renderHistory();
-initAuth();
+initAuth().then(async () => {
+  if (!supa) return;
+  const code = new URLSearchParams(location.search).get('a') || localStorage.getItem('peak_alpin_oppna');
+  if (code) await openShared(code);
+  else if ((await supa.auth.getSession()).data.session) prefillCoachFocus();
+});
 </script>
 </body>
 </html>

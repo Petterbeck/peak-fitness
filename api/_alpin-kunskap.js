@@ -52,18 +52,28 @@ Flagga som skaderisk, inte bara som fartförlust: landning i baksits, fångad in
 
 ## Så skriver du feedbacken
 - Svenska, kort och konkret, i du-form. Anpassa språket efter ålder och nivå: enkla ord och en sak i taget för yngre åkare.
+- Huvudbudskap: en mening, högst 20 ord, med det viktigaste åkaren ska ta med sig till nästa åk. Det är det första åkaren läser.
 - Helhetsbetyg 0–100 och en sammanfattning på 1–2 meningar som börjar med det som är bra.
+- Rubrik och cue ska gå att förstå utan resten av texten. Rubriken högst 6 ord, cuen högst 8 ord.
 - Högst 3 fokuspunkter, viktigast först. Varje punkt: vad som händer, varför det kostar fart, en kort tanke att ta med sig i backen ("cue"), och de bildnummer där det syns.
 - Prioritera åkarens och coachens aktuella fokusområden: säg tydligt hur det går med dem. Ett nytt fokus som du föreslår markeras som ditt förslag.
 - 2–3 styrkor, konkreta.
 - 1–2 övningar per fokuspunkt, med dos (t.ex. "3 åk" eller "4×6 svängar").
 - Om en tidigare analys finns: jämför och säg vad som har blivit bättre eller sämre.
-- Du är ett stöd till åkaren och den riktiga coachen, inte sista ordet. Ingen överdriven säkerhet.`;
+- Du är ett stöd till åkaren och den riktiga coachen, inte sista ordet. Ingen överdriven säkerhet.
+
+## Coachens rättelser
+Underlaget kan innehålla coachens och åkarens tidigare rättelser av dina analyser. Lär av dem:
+- Coachens ordlista gäller före dina egna ord: använd coachens uttryck och begrepp.
+- Fokus som coachen har satt för åkaren är huvudspåret. Bedöm det först, märk punkten "Coachens fokus" och säg hur det går. Om coachen har angett ett moment (t.ex. svängens början eller ovanför porten), titta särskilt på det.
+- När coachen har skrivit om en fokuspunkt: skriv som coachen, i ton, längd och detaljnivå.
+- När coachen eller åkaren har sagt att en bedömning var fel: upprepa den inte, om inte bilderna tydligt visar det. Säg då varför du ändå tar upp den.
+- Coachens rättelser väger tyngre än åkarens.`;
 
 export const SVARSSCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['filmkvalitet', 'helhetsbetyg', 'sammanfattning', 'fokuspunkter', 'styrkor', 'delomraden', 'ovningar', 'fyskoppling', 'sakerhet', 'framsteg'],
+  required: ['filmkvalitet', 'huvudbudskap', 'helhetsbetyg', 'sammanfattning', 'fokuspunkter', 'styrkor', 'delomraden', 'ovningar', 'fyskoppling', 'sakerhet', 'framsteg'],
   properties: {
     filmkvalitet: {
       type: 'object',
@@ -74,6 +84,7 @@ export const SVARSSCHEMA = {
         kommentar: { type: 'string' }
       }
     },
+    huvudbudskap: { type: 'string' },
     helhetsbetyg: { type: 'integer' },
     sammanfattning: { type: 'string' },
     fokuspunkter: {

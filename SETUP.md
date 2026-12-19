@@ -145,7 +145,11 @@ Login-sidan har en "Installera app"-knapp:
 - **Sida:** `/alpin-ai` (`alpin-ai.html`), länkad från Coach-fliken. Fristående sida som delar inloggning med appen.
 - **Flöde:** webbläsaren plockar ut 6–20 stillbilder ur filmen (max 90 s, 960 px, JPEG) och skickar bara bilderna till `/api/alpin-analys`. Filmen lämnar inte telefonen.
 - **Server:** `api/alpin-analys.js` kontrollerar Supabase-JWT, bygger prompten från kunskapsbanken i `api/_alpin-kunskap.js` och anropar `claude-opus-5-5` med strukturerad JSON (`output_config.format`). Timeout 60 s (`vercel.json`).
-- **Lagring:** analyser och åkarens svar (Stämmer/Delvis/Fel) sparas än så länge bara i `localStorage` (`peak_alpin_analyser`). Senaste analysen på samma disciplin skickas med för att jämföra framsteg.
+- **Lagring:** analyser sparas i `localStorage` (`peak_alpin_analyser`) och i Supabase-tabellen `alpin_analyser` (kod för delning). Kräver att `docs/alpin/supabase-alpin.sql` (även avsnitt 15 i `supabase-migrations.sql`) har körts; utan den fungerar allt utom delning och rättelser i molnet.
+- **Läsvy:** överst "Det viktigaste" (`huvudbudskap`, fokuspunkternas rubrik och cue, en övning). Resten fälls ut med "Visa hela analysen".
+- **Rättelser (lär AI-coachen):** åkare och coach bedömer varje fokuspunkt (Stämmer/Delvis/Fel), skriver om den med egna ord, sätter fokus framåt och moment, lägger till ord i en ordlista och kommenterar. Allt går att skriva eller prata in (mikrofonknapp, `/api/transcribe`). Sparas via `alpin_spara_rattelse` i `alpin_rattelser`, en rad per analys och person.
+- **Delning:** "Dela med coach" skickar en länk `/alpin-ai?a=KOD`. Coachen loggar in med sitt eget Peak Fitness-konto, ser analysen och rättar som coach. Åkaren ser coachens rättelse när länken öppnas igen.
+- **Inlärning:** vid varje ny analys hämtar `api/alpin-analys.js` åkarens 15 senaste rättelser (`alpin_coachkontext`) och skickar med dem. Coachens fokus, ordlista och omskrivningar följs enligt avsnittet "Coachens rättelser" i `api/_alpin-kunskap.js`. Coachens senaste fokus fylls också i formuläret. Modellen tränas inte om; rättelserna följer med i varje anrop.
 - **Kunskapsbank:** `docs/alpin/AI-KUNSKAPSBANK.md` är källan; håll `api/_alpin-kunskap.js` i takt med den.
 
 ## Spökåk Alpin (prototyp)
