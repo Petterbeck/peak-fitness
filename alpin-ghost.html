@@ -84,10 +84,8 @@ video.src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;l
 
   <!-- 2. Synka -->
   <section class="card hidden" id="sync-card">
-    <h2>2 · Synka</h2>
-    <p class="p">Ställ båda filmerna på samma ögonblick, till exempel när åkaren passerar startgrinden eller en tydlig port.</p>
-    <button type="button" class="btn btn-ai" id="auto-sync">Hitta synk automatiskt</button>
-    <div id="sync-progress" class="loading hidden"><div class="spin"></div><span class="small" id="sync-progress-txt"></span></div>
+    <h2>2 · Startpunkt</h2>
+    <p class="p">Dra båda filmerna till samma ställe i banan, till exempel startgrinden eller en tydlig port. Stega bild för bild tills åkarna är exakt där. Jämförelsen och tiden räknas därifrån.</p>
     <div class="sync">
       <figure>
         <canvas id="cv-a" width="480" height="270"></canvas>
@@ -103,12 +101,15 @@ video.src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;l
       </figure>
     </div>
     <div class="offset" id="offset-txt">B ligger 0.00 s efter A</div>
+    <button type="button" class="btn btn-ghost" id="auto-sync">Hitta ungefär automatiskt</button>
+    <div id="sync-progress" class="loading hidden"><div class="spin"></div><span class="small" id="sync-progress-txt"></span></div>
+    <p class="small">Den automatiska synken letar efter där kameravyerna liknar varandra mest. Finjustera sedan till porten för hand.</p>
   </section>
 
   <!-- 3. Klipp och skapa -->
   <section class="card hidden" id="make-card">
     <h2>3 · Klipp och skapa</h2>
-    <label>Från (i A) <input type="range" id="from" min="0" max="1" step="0.04" value="0"></label>
+    <label>Från (i A, börjar vid startpunkten) <input type="range" id="from" min="0" max="1" step="0.04" value="0"></label>
     <label>Till (i A) <input type="range" id="to" min="0" max="1" step="0.04" value="1"></label>
     <p class="small" id="len-txt"></p>
     <div class="row">
@@ -329,7 +330,7 @@ function clampRange() {
   const o = offset();
   const lo = Math.max(0, -o), hi = Math.min(va.duration, vb.duration - o) - 0.04;
   for (const id of ['from', 'to']) { $(id).min = lo.toFixed(2); $(id).max = Math.max(lo, hi).toFixed(2); }
-  if (!st.rangeTouched) { st.from = lo; st.to = Math.min(hi, lo + 60); }
+  if (!st.rangeTouched) { st.from = Math.min(Math.max(st.ta, lo), hi); st.to = Math.min(hi, st.from + 60); }
   st.from = Math.min(Math.max(st.from, lo), hi); st.to = Math.min(Math.max(st.to, st.from + 0.5), hi);
   $('from').value = st.from; $('to').value = st.to;
   const len = Math.max(0, st.to - st.from);
@@ -338,7 +339,7 @@ function clampRange() {
     `${fmt(len)} film · ${Math.round(len * fps)} bilder att räkna. Tar ungefär ${eta(len * fps * 0.3)}–${eta(len * fps * 0.8)}.` + (len > 60 ? ' Max 60 s.' : '');
   $('make').disabled = !(st.cvReady && hi > lo && len >= 0.5);
 }
-$('from').oninput = (e) => { const o = offset(); st.rangeTouched = true; st.from = +e.target.value; if (st.to < st.from + 0.5) st.to = st.from + 0.5; setT('a', st.from); setT('b', st.from + o); };
+$('from').oninput = (e) => { st.rangeTouched = true; st.from = +e.target.value; if (st.to < st.from + 0.5) st.to = st.from + 0.5; clampRange(); };
 $('to').oninput = (e) => { st.rangeTouched = true; st.to = +e.target.value; if (st.from > st.to - 0.5) st.from = st.to - 0.5; clampRange(); };
 $('fps').onchange = clampRange;
 
@@ -361,7 +362,7 @@ async function make() {
   const fps = +$('fps').value, off = offset();
   const from = st.from, to = Math.min(st.to, st.from + 60);
   const n = Math.floor((to - from) * fps) + 1;
-  st.frames = []; st.fps = fps; st.off = off; st.from = from;
+  st.frames = []; st.fps = fps; st.off = off; st.from = from; st.startA = st.ta;
   const stats = { direct: 0, chain: 0, hold: 0 };
   const tm = { seek: 0, work: 0 };
   $('make').disabled = true;
@@ -425,7 +426,7 @@ async function show(i) {
   const out = $('out');
   out.getContext('2d').drawImage(bm, 0, 0, out.width, out.height);
   $('scrub').value = i;
-  $('time-txt').textContent = `Tid i A: ${fmt(st.from + i / st.fps)} · bild ${i + 1}/${st.frames.length}`;
+  $('time-txt').textContent = `${st.from + i / st.fps >= st.startA - 0.001 ? 'Tid från startpunkt' : 'Före startpunkt'}: ${fmt(Math.abs(st.from + i / st.fps - st.startA))} · bild ${i + 1}/${st.frames.length}`;
   for (let k = 1; k <= 4; k++) if (i + k < st.frames.length) bitmap(i + k);
 }
 function showResult() {
