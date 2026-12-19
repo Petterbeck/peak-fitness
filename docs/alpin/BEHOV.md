@@ -35,3 +35,31 @@ Vanlig mobilfilm räcker för ungefärliga vinklar, balans, rotation, timing och
 - Samtycke och lagring för film av minderåriga (GDPR).
 - Helhetsbetyg 0–100 eller bara poäng per delområde.
 - Instruktion till åkaren om filmvinkel och längd.
+
+## Idéer för senare: utveckling över tid (2026-12-19)
+
+### Två nivåer av analys
+- **Djupanalys (byggd):** på begäran av åkaren eller coachen. En eller några filmer, för att lyfta fram och analysera specifika moment. Coachen rättar och AI-coachen lär sig.
+- **Översikt över tid (idé):** läs in många åk under flera dagar, utan att varje film visas i Peak Fitness, och följ hur åkningen utvecklas mot det åkaren tränar på (fokus och målbild).
+
+### Dartfish som källa
+- Många tränare och lag filmar och tar tid i Dartfish. Dartfish har ett REST-API för molntjänsten dartfish.tv, som kräver ett dartfish.tv-konto; detaljer får man på begäran av Dartfish.
+- Mål: hämta filmer, taggar och tider per åk, koppla dem till åkaren och analysera i bakgrunden.
+- Att ta reda på: vad API:et ger (filmfiler eller bara metadata, tider, mellantider, taggar), behörighet per lag och kostnad.
+
+### Målbild och idealåk
+- Åkaren har en aktuell målsättning: fokus (t.ex. tidiga knävinklar) och gärna en målbild, till exempel en referensfilm eller ett eget bästa åk.
+- Analysen bedömer varje åk mot målbilden och fokus, inte bara mot en allmän teknikmodell.
+- Spökåk kan visa åket mot idealåket eller åkarens eget bästa åk i samma bana.
+
+### Hur tiden kan göras jämförbar (förslag)
+Råtid säger lite när banorna skiljer sig, så tiden behöver sättas i relation till något:
+1. **Procent efter referens samma dag och bana:** bästa åk i gruppen, en utsedd referensåkare eller lagkamrater. Samma princip som FIS-poäng (procent efter vinnaren).
+2. **Mot sig själv samma dag:** första åket mot de senare i samma bana. Visar inlärning inom passet.
+3. **Mellantider och sektioner:** var tiden vinns eller tappas, kopplat till det tekniska fokuset (t.ex. svängarna i branten).
+4. **Tävlingar:** FIS- och SSF-poäng är redan jämförbara mellan banor och går att följa som trend.
+
+### Koppling teknik och tid
+- För varje åk: teknikbetyget på åkarens fokusområde och den relativa tiden.
+- Visa båda över tid i samma graf: blir fokusområdet bättre, och krymper samtidigt avståndet till referensen?
+- AI-coachen kan då säga till exempel: "Knävinklarna kommer tidigare i 7 av 10 åk, och du är 1,2 % närmare referensen än förra veckan."
