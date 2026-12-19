@@ -38,6 +38,15 @@ Vanlig mobilfilm räcker för ungefärliga vinklar, balans, rotation, timing och
 
 ## Idéer för senare: utveckling över tid (2026-12-19)
 
+### Helheten (Eriks bild)
+Målet är en sammanfattning av åkarens utveckling, inte enskilda analyser. AI-coachen väger ihop:
+- **Fokus och mål:** coachens input om vad åkaren ska ha fokus på, och de kortsiktiga teknikmålen.
+- **Alla åk i backen man tränar i:** utvecklingen över dagar och veckor.
+- **Spökåk:** jämförelser mot andra åkare, mot referensåket eller mot eget bästa åk.
+- **Tid:** relativ tid och mellantider (se nedan).
+
+Svaret ska vara: lyckas åkaren nå sina mål, hur har tekniken utvecklats, och syns det i tiden? Djupanalysen och Spökåk är byggstenar till den här helheten.
+
 ### Två nivåer av analys
 - **Djupanalys (byggd):** på begäran av åkaren eller coachen. En eller några filmer, för att lyfta fram och analysera specifika moment. Coachen rättar och AI-coachen lär sig.
 - **Översikt över tid (idé):** läs in många åk under flera dagar, utan att varje film visas i Peak Fitness, och följ hur åkningen utvecklas mot det åkaren tränar på (fokus och målbild).
