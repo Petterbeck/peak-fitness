@@ -178,3 +178,19 @@ git push
 ```
 
 → Vercel deployar från `main` inom ~30 sek → hård-refresha appen.
+
+## Två världar: Fys och Alpin
+
+Appen har en växel högst upp, **Fys | Alpin**. Appen minns vilken del du var i senast.
+
+- **Fys:** som tidigare, med Hem, Planera, Min logg och Coach. Hem har ett kort som visar den alpina formen.
+- **Alpin:** Hem, Plan, Logga, Verktyg och Coach.
+  - **Hem:** utvecklingsindex från videoanalyserna, totalt och per område, coachens fokus, nästa skiddag och senaste skiddagen.
+  - **Plan:** planerade skiddagar, och fyspass från Fys-planen i orange.
+  - **Logga:** en skiddag med datum, disciplin, backe, antal åk, känsla, fokus och anteckning. Analyser som görs från dagen kopplas till den, eftersom `/alpin-ai?dag=YYYY-MM-DD` sparar `info.dag`.
+  - **Verktyg:** Videoanalys, Tidsjämförelse och Spökåk.
+- **Coach:** samma AI-coach i båda delarna. Den får alpin kontext, det vill säga index, fokus och senaste skiddagar.
+
+`/alpin` skickar vidare till `/#alpin-verktyg`. Verktygens knapp "‹ Alpin" leder tillbaka in i appen, eller till skiddagen när sidan öppnades från en dag.
+
+**Databas:** kör `docs/alpin/supabase-alpin-dagar.sql` (avsnitt 16 i `supabase-migrations.sql`). Utan den sparas skiddagarna bara i telefonen och skickas upp när tabellen finns.

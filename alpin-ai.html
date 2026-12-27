@@ -86,7 +86,8 @@ label.inline{flex-direction:row;align-items:center;gap:6px}label.inline select{w
 </head>
 <body>
 <div class="app">
-  <nav class="nav"><a href="/alpin">‹ Alpin</a><a href="/">⌂ Startsidan</a></nav>
+  <nav class="nav"><a href="/#alpin" id="back-alpin">‹ Alpin</a></nav>
+  <script>(function(){var d=new URLSearchParams(location.search).get('dag');var a=document.getElementById('back-alpin');if(d&&/^\d{4}-\d\d-\d\d$/.test(d)){a.href='/#alpin-logga='+d;a.textContent='‹ Skiddagen';}else if(!new URLSearchParams(location.search).get('a')){a.href='/#alpin-verktyg';}})();</script>
   <header>
     <div>
       <p class="kicker">Peak Fitness · Alpin</p>
@@ -357,6 +358,8 @@ $('analyze').addEventListener('click', async () => {
     akarens_fokus: $('f-akarens').value.trim(), coachens_fokus: $('f-coachens').value.trim(), kommentar: $('f-kommentar').value.trim(),
     langd_s: Math.min($('preview').duration, MAX_WINDOW)
   };
+  const dag = new URLSearchParams(location.search).get('dag');
+  if (dag && /^\d{4}-\d\d-\d\d$/.test(dag)) info.dag = dag;
   info.tidigare = previousFor(info.disciplin);
   $('analyze').disabled = true;
   show($('loading'), true);

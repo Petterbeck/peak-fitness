@@ -61,7 +61,8 @@ video.src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;l
 </head>
 <body>
 <div class="app">
-  <nav class="nav"><a href="/alpin">‹ Alpin</a><a href="/">⌂ Startsidan</a></nav>
+  <nav class="nav"><a href="/#alpin" id="back-alpin">‹ Alpin</a></nav>
+  <script>(function(){var d=new URLSearchParams(location.search).get('dag');var a=document.getElementById('back-alpin');if(d&&/^\d{4}-\d\d-\d\d$/.test(d)){a.href='/#alpin-logga='+d;a.textContent='‹ Skiddagen';}else if(!new URLSearchParams(location.search).get('a')){a.href='/#alpin-verktyg';}})();</script>
   <header>
     <div>
       <p class="kicker">Peak Fitness · Alpin</p>

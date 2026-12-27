@@ -57,6 +57,41 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .icon-btn{width:36px;height:36px;border-radius:50%;background:var(--surface);border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-1)}
 .icon-btn.avatar-btn{background:var(--g1);color:#fff;font-size:14px;font-weight:800;border:none;letter-spacing:-0.3px}
 .icon-btn.avatar-btn:hover{opacity:0.92}
+/* ===== Två världar: Fys och Alpin ===== */
+.world-switch{display:flex;gap:4px;margin:8px 14px 2px;padding:4px;background:var(--surface-2);border-radius:var(--r-pill)}
+.world-switch button{flex:1;border:none;background:transparent;border-radius:var(--r-pill);min-height:38px;font-size:14px;font-weight:700;font-family:inherit;color:var(--text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.world-switch button.on{background:var(--surface);color:var(--text-1);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.world-switch button.on[data-w="fys"]{color:var(--accent)}
+.world-switch button.on[data-w="alpin"]{color:#4338ca}
+[data-theme="dark"] .world-switch button.on[data-w="alpin"]{color:#a5a0ff}
+#bottomnav-alpin{display:none}
+.world-alpin #bottomnav{display:none}
+.world-alpin #bottomnav-alpin{display:flex}
+.world-alpin #peak-score-chip,.world-alpin #progress-score-chip,.world-alpin #streak-chip{display:none}
+#bottomnav-alpin .nav-item.active{color:#4338ca}
+[data-theme="dark"] #bottomnav-alpin .nav-item.active{color:#a5a0ff}
+#bottomnav-alpin .nav-item.active::before{background:#4338ca}
+.a-kicker{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.a-score{width:70px;height:70px;border-radius:18px;background:rgba(67,56,202,.1);color:#4338ca;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;flex-shrink:0}
+[data-theme="dark"] .a-score{color:#a5a0ff;background:rgba(165,160,255,.14)}
+.a-area{display:grid;grid-template-columns:1fr 96px 26px;gap:10px;align-items:center;font-size:13px}
+.a-bar{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}.a-bar i{display:block;height:100%;background:#4338ca}
+.a-focus{background:#4338ca;color:#fff;border-radius:var(--r);padding:14px 15px;display:flex;flex-direction:column;gap:4px}
+.a-focus .a-kicker{color:#d6d4fb}
+.a-btn{background:#4338ca;color:#fff;border:none;border-radius:var(--r-pill);min-height:46px;padding:0 18px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.a-btn.ghost{background:transparent;color:#4338ca;border:1.5px solid rgba(67,56,202,.35)}
+[data-theme="dark"] .a-btn.ghost{color:#a5a0ff;border-color:rgba(165,160,255,.4)}
+.a-row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);color:var(--text-1);text-decoration:none;font-family:inherit;text-align:left;width:100%;cursor:pointer}
+.a-row .a-dag{width:46px;font-size:12px;font-weight:700;color:var(--text-2);flex-shrink:0}
+.a-row .a-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.a-row .a-txt b{font-size:14px}.a-row .a-txt span{font-size:12px;color:var(--text-2)}
+.a-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.a-feel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.a-feel button{min-height:44px;border-radius:12px;border:1.5px solid var(--border-md);background:var(--surface);color:var(--text-1);font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
+.a-feel button.on{background:#4338ca;border-color:#4338ca;color:#fff}
+.a-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.a-note{font-size:12px;color:var(--text-2);line-height:1.5}
+.a-empty{font-size:13px;color:var(--text-2);line-height:1.5;padding:14px;border:1px dashed var(--border-md);border-radius:var(--r);text-align:center}
 .bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--nav-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:0.5px solid var(--border);padding:6px 4px 14px;display:flex;z-index:20}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:5px 0;color:var(--text-3);border:none;background:none;position:relative;transition:color 0.18s}
 .nav-item.active{color:var(--accent)}
@@ -388,6 +423,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   </div>
 </div>
 
+<div class="world-switch" role="group" aria-label="Välj del av appen">
+  <button type="button" data-w="fys" class="on" onclick="setWorld('fys')"><i class="ti ti-barbell"></i> Fys</button>
+  <button type="button" data-w="alpin" onclick="setWorld('alpin')"><i class="ti ti-ski-jumping"></i> Alpin</button>
+</div>
+
 <!-- HEM -->
 <div class="page active" id="page-home">
   <div class="hero" id="home-hero">
@@ -406,6 +446,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <div class="coach-chips"><button class="coach-chip" onclick="navigate('page-coach')">Öppna coach →</button><button class="coach-chip" onclick="navigate('page-plan')">Visa schema</button></div>
     </div>
   </div>
+  <button type="button" class="a-row" onclick="setWorld('alpin')" id="home-alpin-card">
+    <span class="a-score" style="width:42px;height:42px;font-size:15px;border-radius:12px" id="home-alpin-score">–</span>
+    <span class="a-txt"><b>Alpin form</b><span id="home-alpin-sub">Skiddagar, analyser och coachens fokus</span></span>
+    <i class="ti ti-chevron-right" style="color:var(--text-3)"></i>
+  </button>
 </div>
 
 <!-- PLAN -->
@@ -599,10 +644,86 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <span>AI-coach</span>
     <button class="btn-sm" onclick="clearCoachChat()" style="background:var(--surface-2);color:var(--text-2);font-size:11px" title="Rensa konversationen"><i class="ti ti-eraser"></i> Rensa</button>
   </div>
-  <a href="/alpin" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:0.5px solid var(--border-md);color:var(--text-1);text-decoration:none"><i class="ti ti-ski-jumping" style="font-size:22px;color:var(--accent-4)"></i><span style="flex:1;display:flex;flex-direction:column"><b style="font-size:14px">Peak Fitness Alpin</b><span style="font-size:12px;color:var(--text-2)">Prototyp: videoanalys, tidsjämförelse och spökåk</span></span><i class="ti ti-chevron-right" style="color:var(--text-3)"></i></a>
   <div id="coach-active-banner" style="display:none"></div>
   <div id="coach-messages" style="display:flex;flex-direction:column;gap:10px"></div>
   <div class="coach-input-row"><button class="coach-send" id="coach-mic-btn" onclick="toggleCoachMic()" title="Spela in röst" style="background:var(--surface-2);color:var(--text-1)"><i class="ti ti-microphone"></i></button><input class="coach-input" id="coach-text" placeholder="Fråga din coach..." onkeydown="if(event.key==='Enter'){event.preventDefault();coachSend();}"><button class="coach-send" id="coach-send-btn" onclick="coachSend()"><i class="ti ti-arrow-up"></i></button></div>
+</div>
+
+<!-- ===== ALPIN ===== -->
+<div class="page" id="page-alpin-home">
+  <div><div class="a-kicker" id="a-today"></div><div class="page-title" style="padding:0">Din alpina form</div></div>
+  <div id="a-setup" class="a-empty" style="display:none"></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:14px;align-items:center">
+      <div class="a-score" id="a-index">–</div>
+      <div style="display:flex;flex-direction:column;gap:3px"><div class="a-kicker">Utvecklingsindex</div><b style="font-size:15px" id="a-index-head">Inga analyser än</b><span class="a-note" id="a-index-sub">Gör en videoanalys så räknas indexet ut.</span></div>
+    </div>
+    <div id="a-areas" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+  <div class="a-focus" id="a-focus" style="display:none"><div class="a-kicker">Coachens fokus</div><b style="font-size:17px" id="a-focus-txt"></b><span style="font-size:13px;color:#e4e3fc" id="a-focus-moment"></span></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="a-kicker">Nästa skiddag</div>
+    <b style="font-size:16px" id="a-next">Ingen planerad</b>
+    <span class="a-note" id="a-next-sub" style="display:none"></span>
+    <button class="a-btn" type="button" onclick="alpinOpenLog()"><i class="ti ti-pencil"></i> Logga skiddag</button>
+  </div>
+  <div class="card" id="a-last" style="display:none;flex-direction:column;gap:6px"></div>
+  <button type="button" class="a-row" onclick="setWorld('fys')">
+    <span class="a-score" style="width:42px;height:42px;font-size:15px;border-radius:12px;background:rgba(232,68,10,.1);color:var(--accent)" id="a-fys-score">–</span>
+    <span class="a-txt"><b>Fysisk form</b><span id="a-fys-sub">Fyspass och Progress Score</span></span>
+    <i class="ti ti-chevron-right" style="color:var(--text-3)"></i>
+  </button>
+</div>
+
+<div class="page" id="page-alpin-plan">
+  <div class="page-title">Plan</div>
+  <div class="a-note" style="padding:0 2px">Skiddagar i blått, fyspass från Fys-planen i orange.</div>
+  <div id="a-plan-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="a-kicker">Planera skiddag</div>
+    <div class="a-grid2">
+      <div><label class="field-label" for="ap-datum">Datum</label><input class="field-input" type="date" id="ap-datum"></div>
+      <div><label class="field-label" for="ap-disciplin">Disciplin</label><select class="field-select" id="ap-disciplin"><option>GS</option><option>SL</option><option>SG</option><option>Fri åkning</option><option>Annat</option></select></div>
+    </div>
+    <div><label class="field-label" for="ap-fokus">Fokus</label><input class="field-input" id="ap-fokus" placeholder="t.ex. tidiga knävinklar"></div>
+    <button class="a-btn" type="button" onclick="alpinPlanDay()"><i class="ti ti-plus"></i> Lägg till i planen</button>
+  </div>
+</div>
+
+<div class="page" id="page-alpin-log">
+  <div class="page-title" id="al-title">Logga skiddag</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="a-grid2">
+      <div><label class="field-label" for="al-datum">Datum</label><input class="field-input" type="date" id="al-datum" onchange="alpinRenderDayMedia()"></div>
+      <div><label class="field-label" for="al-disciplin">Disciplin</label><select class="field-select" id="al-disciplin"><option>GS</option><option>SL</option><option>SG</option><option>Fri åkning</option><option>Annat</option></select></div>
+      <div><label class="field-label" for="al-backe">Backe</label><input class="field-input" id="al-backe" placeholder="Var åkte du?"></div>
+      <div><label class="field-label" for="al-antal">Antal åk</label><input class="field-input" id="al-antal" type="number" inputmode="numeric" min="0" max="200"></div>
+    </div>
+    <div><span class="field-label">Hur kändes det?</span><div class="a-feel" id="al-feel"></div></div>
+    <div><label class="field-label" for="al-fokus">Vad tränade ni på?</label><input class="field-input" id="al-fokus" placeholder="t.ex. tidiga knävinklar ovanför porten"></div>
+    <div><label class="field-label" for="al-anteckning">Hur gick det?</label><textarea class="field-input" id="al-anteckning" rows="3" style="resize:vertical" placeholder="Vad funkade, vad var svårt, underlag, sikt…"></textarea></div>
+    <button class="a-btn" type="button" onclick="alpinSaveDay()"><i class="ti ti-check"></i> Spara dagen</button>
+    <div class="a-note" id="al-status"></div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="a-kicker">Filmer och analyser från dagen</div>
+    <div id="al-media" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="a-grid2">
+      <button class="a-btn ghost" type="button" onclick="alpinOpenTool('/alpin-ai')"><i class="ti ti-video"></i> Analysera film</button>
+      <button class="a-btn ghost" type="button" onclick="alpinOpenTool('/alpin-tid')"><i class="ti ti-stopwatch"></i> Jämför tider</button>
+    </div>
+    <div class="a-note">Filmerna stannar i telefonen. Analysen sparas och kopplas till dagen.</div>
+  </div>
+  <div class="section-head"><div class="section-title">Dagbok</div></div>
+  <div id="al-dagbok" style="display:flex;flex-direction:column;gap:8px"></div>
+</div>
+
+<div class="page" id="page-alpin-tools">
+  <div class="page-title">Verktyg</div>
+  <a class="a-row" href="/alpin-ai"><i class="ti ti-video" style="font-size:22px;color:#4338ca"></i><span class="a-txt"><b>Videoanalys</b><span>AI-coachen analyserar ett åk. Coachen kan rätta och lära den.</span></span><i class="ti ti-chevron-right" style="color:var(--text-3)"></i></a>
+  <a class="a-row" href="/alpin-tid"><i class="ti ti-stopwatch" style="font-size:22px;color:#4338ca"></i><span class="a-txt"><b>Tidsjämförelse</b><span>2–3 åk samma dag: var du vinner och tappar tid, och varför.</span></span><i class="ti ti-chevron-right" style="color:var(--text-3)"></i></a>
+  <a class="a-row" href="/alpin-ghost"><i class="ti ti-ghost" style="font-size:22px;color:#4338ca"></i><span class="a-txt"><b>Spökåk</b><span>Två åk i samma bana i en film, det ena som spöke.</span></span><i class="ti ti-chevron-right" style="color:var(--text-3)"></i></a>
+  <div class="a-empty" style="text-align:left"><b>Kommer:</b> mål och idealåk, Dartfish-koppling, utveckling över säsongen.</div>
 </div>
 
 <!-- MIN TRÄNINGSLOGG -->
@@ -839,6 +960,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   <button class="nav-item" onclick="navigate('page-plan')" id="nav-plan"><i class="ti ti-layout-grid"></i><span>Planera</span></button>
   <button class="nav-item" onclick="navigate('page-history')" id="nav-history"><i class="ti ti-book"></i><span>Min logg</span></button>
   <button class="nav-item" onclick="navigate('page-coach')" id="nav-coach"><i class="ti ti-sparkles"></i><span>Coach</span></button>
+</div>
+
+<div class="bottomnav" id="bottomnav-alpin">
+  <button class="nav-item active" onclick="navigate('page-alpin-home')" id="nav-a-home"><i class="ti ti-home"></i><span>Hem</span></button>
+  <button class="nav-item" onclick="navigate('page-alpin-plan')" id="nav-a-plan"><i class="ti ti-calendar"></i><span>Plan</span></button>
+  <button class="nav-item" onclick="alpinOpenLog()" id="nav-a-log"><i class="ti ti-pencil"></i><span>Logga</span></button>
+  <button class="nav-item" onclick="navigate('page-alpin-tools')" id="nav-a-tools"><i class="ti ti-tools"></i><span>Verktyg</span></button>
+  <button class="nav-item" onclick="navigate('page-coach')" id="nav-a-coach"><i class="ti ti-sparkles"></i><span>Coach</span></button>
 </div>
 
 <!-- MODALS -->
@@ -6272,10 +6401,14 @@ function navigate(id){
   if(!target){console.warn('Unknown page:',id);return;}
   target.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  const m={'page-home':'nav-home','page-plan':'nav-plan','page-log':'nav-home','page-history':'nav-history','page-coach':'nav-coach','page-profile':'nav-home','page-stats':'nav-home'};
+  const m={'page-home':'nav-home','page-plan':'nav-plan','page-log':'nav-home','page-history':'nav-history','page-coach':'nav-coach','page-profile':'nav-home','page-stats':'nav-home',
+    'page-alpin-home':'nav-a-home','page-alpin-plan':'nav-a-plan','page-alpin-log':'nav-a-log','page-alpin-tools':'nav-a-tools'};
   if(m[id]) document.getElementById(m[id])?.classList.add('active');
+  if(id==='page-coach') document.getElementById('nav-a-coach')?.classList.add('active');
+  if(id==='page-profile') document.getElementById('nav-a-home')?.classList.add('active');
+  if(id.startsWith('page-alpin')) alpinRender(id);
   if(id==='page-stats') setTimeout(renderStatsPage,50);
-  if(id==='page-home'){renderHomeHero();renderHomeStats();renderStreak();renderPeakScore();renderProgressScore();renderWeekSummary();renderGoals();renderHomeCoachTip();}
+  if(id==='page-home'){alpinRenderHomeCard();renderHomeHero();renderHomeStats();renderStreak();renderPeakScore();renderProgressScore();renderWeekSummary();renderGoals();renderHomeCoachTip();}
   if(id==='page-plan'){renderWeekSchedule();renderCalendar();}
   if(id==='page-log') renderLogPassList();
   if(id==='page-history') renderHistory();
@@ -8109,7 +8242,7 @@ ANVÄNDARENS PROFIL:
 - Senaste pass: ${recent}
 - Rutin-loggar senaste dagarna: ${routinesCtx}
 - Övningar som REDAN finns i banken: ${exNames||'(tom)'}
-${activeCtx}
+${activeCtx}${alpinCoachContext()}
 RIKTLINJER:
 - Var personlig och referera till användarens faktiska data när det är relevant.
 - Föreslå INTE övningar som redan finns i banken (listan ovan) — om du gör det, hänvisa till den befintliga.
@@ -10225,7 +10358,284 @@ renderStreak();
 renderPeakScore();
 renderCalendar();
 renderWeekSchedule();
-checkAuth().then(ok=>{if(ok){renderProfileUser();loadFromCloud(true).then(()=>{ setTimeout(maybeCreateDailySnapshot,3000); });}});
+/* ========== TVÅ VÄRLDAR: FYS OCH ALPIN ========== */
+const WORLD_KEY='peak_world';
+const ALPIN_DAYS_KEY='peak_alpin_dagar';
+let currentWorld=(()=>{ try{ return localStorage.getItem(WORLD_KEY)==='alpin'?'alpin':'fys'; }catch(e){ return 'fys'; } })();
+let alpinDays=(()=>{ try{ return JSON.parse(localStorage.getItem(ALPIN_DAYS_KEY)||'[]'); }catch(e){ return []; } })();
+let alpinAnalyses=[], alpinCoachRows=[], alpinTableOk=null, alpinFeel=0, alpinEditId=null, alpinLoading=null;
+
+function applyWorldUI(){
+  const app=document.getElementById('app');
+  app?.classList.toggle('world-alpin',currentWorld==='alpin');
+  document.body.classList.toggle('world-alpin',currentWorld==='alpin');
+  document.querySelectorAll('.world-switch button').forEach(b=>{
+    const on=b.dataset.w===currentWorld; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+function setWorld(w,page){
+  currentWorld=w==='alpin'?'alpin':'fys';
+  try{ localStorage.setItem(WORLD_KEY,currentWorld); }catch(e){}
+  applyWorldUI();
+  navigate(page||(currentWorld==='alpin'?'page-alpin-home':'page-home'));
+}
+function initWorld(){
+  const h=location.hash||'';
+  if(h.startsWith('#alpin')){
+    history.replaceState(null,'',location.pathname+location.search);
+    const m=h.match(/^#alpin-logga(?:=(\d{4}-\d\d-\d\d))?$/);
+    if(m){ currentWorld='alpin'; try{ localStorage.setItem(WORLD_KEY,'alpin'); }catch(e){} applyWorldUI(); alpinOpenLog(m[1]||undefined); return; }
+    const page={'#alpin-verktyg':'page-alpin-tools','#alpin-plan':'page-alpin-plan'}[h];
+    setWorld('alpin',page);
+  }else if(currentWorld==='alpin'){
+    setWorld('alpin');
+  }else applyWorldUI();
+}
+
+function alpinTodayIso(){ return isoDate(new Date()); }
+function alpinFmtDay(iso,opts){ try{ return new Date(iso+'T12:00:00').toLocaleDateString('sv-SE',opts||{weekday:'short',day:'numeric',month:'short'}); }catch(e){ return iso; } }
+function alpinSaveLocal(){ try{ localStorage.setItem(ALPIN_DAYS_KEY,JSON.stringify(alpinDays)); }catch(e){} }
+const ALPIN_FEEL=['Tungt','Segt','OK','Bra','Toppen'];
+
+async function alpinLoad(){
+  if(!supa||!currentUser) return;
+  if(alpinLoading) return alpinLoading;
+  alpinLoading=(async()=>{
+    try{
+      const [dRes,aRes,cRes]=await Promise.all([
+        supa.from('alpin_dagar').select('*').order('datum',{ascending:false}),
+        supa.from('alpin_analyser').select('id,code,created_at,info,analys').order('created_at',{ascending:false}).limit(60),
+        supa.rpc('alpin_coachkontext')
+      ]);
+      if(!aRes.error) alpinAnalyses=aRes.data||[];
+      if(!cRes.error) alpinCoachRows=cRes.data||[];
+      if(dRes.error){ alpinTableOk=false; }
+      else{
+        alpinTableOk=true;
+        // Skicka upp dagar som bara sparats i telefonen
+        const local=alpinDays.filter(d=>String(d.id).startsWith('lokal-'));
+        for(const d of local){
+          const {id,...row}=d;
+          const {error}=await supa.from('alpin_dagar').insert(row);
+          if(error) console.warn('alpin_dagar',error);
+        }
+        if(local.length){
+          const again=await supa.from('alpin_dagar').select('*').order('datum',{ascending:false});
+          alpinDays=again.data||dRes.data||[];
+        }else alpinDays=dRes.data||[];
+        alpinSaveLocal();
+      }
+    }catch(e){ console.warn('Alpin:',e); }
+    finally{ alpinLoading=null; }
+    const cur=document.querySelector('.page.active')?.id||'';
+    if(cur.startsWith('page-alpin')) alpinRender(cur,true);
+    if(cur==='page-home') alpinRenderHomeCard();
+  })();
+  return alpinLoading;
+}
+
+async function alpinUpsertDay(row){
+  row.updated_at=new Date().toISOString();
+  const isCloud=row.id&&!String(row.id).startsWith('lokal-');
+  if(supa&&currentUser&&alpinTableOk!==false){
+    const payload={datum:row.datum,status:row.status,disciplin:row.disciplin||null,backe:row.backe||null,antal_ak:row.antal_ak??null,kansla:row.kansla||null,fokus:row.fokus||null,anteckning:row.anteckning||null,updated_at:row.updated_at};
+    const q=isCloud?supa.from('alpin_dagar').update(payload).eq('id',row.id).select().single():supa.from('alpin_dagar').insert(payload).select().single();
+    const {data,error}=await q;
+    if(!error&&data){
+      alpinTableOk=true;
+      alpinDays=alpinDays.filter(d=>d.id!==row.id&&d.id!==data.id);
+      alpinDays.push(data); alpinSaveLocal(); return {saved:'moln',row:data};
+    }
+    console.warn('alpin_dagar',error);
+    if(error&&/alpin_dagar|relation|schema cache/i.test(error.message||'')) alpinTableOk=false;
+  }
+  if(!row.id) row.id='lokal-'+Date.now().toString(36);
+  alpinDays=alpinDays.filter(d=>d.id!==row.id);
+  alpinDays.push(row); alpinSaveLocal();
+  return {saved:'lokalt',row};
+}
+async function alpinDeleteDay(id){
+  if(!confirm('Ta bort skiddagen ur planen?')) return;
+  if(supa&&currentUser&&!String(id).startsWith('lokal-')){
+    const {error}=await supa.from('alpin_dagar').delete().eq('id',id);
+    if(error){ alert('Kunde inte ta bort: '+error.message); return; }
+  }
+  alpinDays=alpinDays.filter(d=>d.id!==id); alpinSaveLocal();
+  alpinRender('page-alpin-plan',true);
+}
+
+function alpinAnalysesFor(iso){
+  return alpinAnalyses.filter(a=>(a.info&&a.info.dag)?a.info.dag===iso:isoDate(new Date(a.created_at))===iso);
+}
+function alpinIndex(){
+  const list=alpinAnalyses.filter(a=>a.analys&&typeof a.analys.helhetsbetyg==='number').slice().reverse(); // äldst först
+  if(!list.length) return null;
+  const avg=xs=>Math.round(xs.reduce((s,x)=>s+x,0)/xs.length);
+  const last=list.slice(-3), first=list.slice(0,3);
+  const index=avg(last.map(a=>a.analys.helhetsbetyg));
+  const delta=list.length>=4?index-avg(first.map(a=>a.analys.helhetsbetyg)):null;
+  const areas={};
+  list.forEach(a=>(a.analys.delomraden||[]).forEach(d=>{ if(d.bedomd){ (areas[d.namn]=areas[d.namn]||[]).push(d.score); } }));
+  const areaList=Object.entries(areas).map(([namn,xs])=>({namn,score:avg(xs.slice(-3))}));
+  return {index,delta,n:list.length,areas:areaList};
+}
+function alpinFocus(){
+  const c=alpinCoachRows.find(r=>r.roll==='coach'&&r.payload&&r.payload.fokus);
+  if(c) return {fokus:c.payload.fokus,moment:c.payload.moment||'',fran:'Coachens fokus'};
+  const a=alpinCoachRows.find(r=>r.payload&&r.payload.fokus);
+  if(a) return {fokus:a.payload.fokus,moment:a.payload.moment||'',fran:'Ditt fokus'};
+  return null;
+}
+function alpinNextPlanned(){
+  const t=alpinTodayIso();
+  return alpinDays.filter(d=>d.status==='planerad'&&d.datum>=t).sort((a,b)=>a.datum.localeCompare(b.datum))[0]||null;
+}
+function alpinLogged(){ return alpinDays.filter(d=>d.status==='loggad').sort((a,b)=>b.datum.localeCompare(a.datum)); }
+
+function alpinRender(id,fromLoad){
+  if(!fromLoad&&supa&&currentUser) alpinLoad();
+  if(id==='page-alpin-home') alpinRenderHome();
+  else if(id==='page-alpin-plan') alpinRenderPlan();
+  else if(id==='page-alpin-log') alpinRenderLog();
+}
+
+function alpinRenderHome(){
+  const $=x=>document.getElementById(x);
+  $('a-today').textContent=new Date().toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'});
+  const setup=$('a-setup');
+  if(!currentUser){ setup.style.display='block'; setup.textContent='Logga in för att spara skiddagar och analyser i molnet.'; }
+  else if(alpinTableOk===false){ setup.style.display='block'; setup.textContent='Skiddagar sparas bara i telefonen tills databasen är uppdaterad (SQL-filen supabase-alpin-dagar.sql).'; }
+  else setup.style.display='none';
+  const ix=alpinIndex();
+  if(ix){
+    $('a-index').textContent=ix.index;
+    $('a-index-head').textContent=ix.delta!=null?`${ix.delta>=0?'+':''}${ix.delta} sedan dina första analyser`:'Från dina senaste analyser';
+    $('a-index-sub').textContent=`Bygger på ${ix.n} ${ix.n===1?'analys':'analyser'}`;
+    $('a-areas').innerHTML=ix.areas.map(a=>`<div class="a-area"><span>${escapeHtml(a.namn)}</span><span class="a-bar"><i style="width:${Math.max(0,Math.min(100,a.score))}%"></i></span><b style="text-align:right">${a.score}</b></div>`).join('');
+  }else{
+    $('a-index').textContent='–'; $('a-index-head').textContent='Inga analyser än';
+    $('a-index-sub').textContent='Gör en videoanalys så räknas indexet ut.'; $('a-areas').innerHTML='';
+  }
+  const f=alpinFocus();
+  $('a-focus').style.display=f?'flex':'none';
+  if(f){ $('a-focus').querySelector('.a-kicker').textContent=f.fran; $('a-focus-txt').textContent=f.fokus; $('a-focus-moment').textContent=f.moment; }
+  const n=alpinNextPlanned();
+  $('a-next').textContent=n?`${alpinFmtDay(n.datum,{weekday:'short',day:'numeric',month:'short'})} · ${n.disciplin||'Skiddag'}`:'Ingen planerad';
+  $('a-next-sub').style.display=n&&n.fokus?'block':'none';
+  if(n&&n.fokus) $('a-next-sub').textContent='Fokus: '+n.fokus;
+  const last=alpinLogged()[0];
+  const box=$('a-last');
+  if(last){
+    const an=alpinAnalysesFor(last.datum);
+    const bits=[last.disciplin,last.antal_ak?`${last.antal_ak} åk`:null,last.kansla?ALPIN_FEEL[last.kansla-1]:null].filter(Boolean).join(' · ');
+    box.style.display='flex';
+    box.innerHTML=`<div class="a-kicker">Senaste skiddag · ${escapeHtml(alpinFmtDay(last.datum))}</div>`+
+      (an[0]&&an[0].analys&&an[0].analys.huvudbudskap?`<b style="font-size:15px">${escapeHtml(an[0].analys.huvudbudskap)}</b>`:(last.fokus?`<b style="font-size:15px">${escapeHtml(last.fokus)}</b>`:''))+
+      `<span class="a-note">${escapeHtml(bits)}${an.length?` · ${an.length} ${an.length===1?'analys':'analyser'}`:''}</span>`+
+      (last.anteckning?`<span class="a-note">${escapeHtml(last.anteckning.slice(0,140))}${last.anteckning.length>140?'…':''}</span>`:'')+
+      `<button type="button" class="a-btn ghost" onclick="alpinOpenLog('${last.id}')">Öppna dagen</button>`;
+  }else box.style.display='none';
+  try{ const sc=calcPeakScore(); $('a-fys-score').textContent=sc; $('a-fys-sub').textContent=`Peak Score · ${peakTier(sc).label}`; }catch(e){}
+}
+function alpinRenderHomeCard(){
+  const el=document.getElementById('home-alpin-score'); if(!el) return;
+  const ix=alpinIndex(); el.textContent=ix?ix.index:'–';
+  const last=alpinLogged()[0], n=alpinNextPlanned();
+  document.getElementById('home-alpin-sub').textContent=n?`Nästa skiddag ${alpinFmtDay(n.datum)}${n.disciplin?' · '+n.disciplin:''}`:last?`Senaste skiddag ${alpinFmtDay(last.datum)}${last.disciplin?' · '+last.disciplin:''}`:'Skiddagar, analyser och coachens fokus';
+}
+
+function alpinRenderPlan(){
+  const t=alpinTodayIso();
+  const end=isoDate(new Date(Date.now()+21*864e5));
+  const ski=alpinDays.filter(d=>d.status==='planerad'&&d.datum>=t).map(d=>({datum:d.datum,ski:true,d}));
+  const fys=(plannedWorkouts||[]).filter(pw=>pw.date>=t&&pw.date<=end&&!pw.isRest).map(pw=>{
+    const r=pw.passId?findPass(pw.passId):null;
+    return {datum:pw.date,ski:false,namn:r?r.pass.name:(pw.notes||'Fyspass'),info:r?r.form.name:''};
+  });
+  const rows=[...ski,...fys].sort((a,b)=>a.datum.localeCompare(b.datum));
+  const el=document.getElementById('a-plan-list');
+  el.innerHTML=rows.length?rows.map(r=>r.ski
+    ?`<div class="a-row" style="cursor:default"><span class="a-dag">${escapeHtml(alpinFmtDay(r.datum,{weekday:'short',day:'numeric'}))}</span><span class="a-txt"><b>${escapeHtml(r.d.disciplin||'Skiddag')}</b><span>${escapeHtml(r.d.fokus?'Fokus: '+r.d.fokus:'Skiddag')}</span></span><button type="button" class="btn-sm" style="background:var(--surface-2);color:var(--text-1)" onclick="alpinOpenLog('${r.d.id}')">Logga</button><button type="button" aria-label="Ta bort" class="btn-sm" style="background:none;color:var(--text-3)" onclick="alpinDeleteDay('${r.d.id}')"><i class="ti ti-x"></i></button><span class="a-dot" style="background:#4338ca"></span></div>`
+    :`<div class="a-row" style="cursor:default"><span class="a-dag">${escapeHtml(alpinFmtDay(r.datum,{weekday:'short',day:'numeric'}))}</span><span class="a-txt"><b>${escapeHtml(r.namn)}</b><span>${escapeHtml(r.info?'Fyspass · '+r.info:'Fyspass')}</span></span><span class="a-dot" style="background:var(--accent)"></span></div>`
+  ).join(''):'<div class="a-empty">Inget planerat de kommande tre veckorna.</div>';
+  const d=document.getElementById('ap-datum'); if(d&&!d.value) d.value=t;
+}
+async function alpinPlanDay(){
+  const datum=document.getElementById('ap-datum').value;
+  if(!datum){ alert('Välj ett datum.'); return; }
+  const res=await alpinUpsertDay({datum,status:'planerad',disciplin:document.getElementById('ap-disciplin').value,fokus:document.getElementById('ap-fokus').value.trim()});
+  document.getElementById('ap-fokus').value='';
+  if(typeof showToast==='function') showToast(res.saved==='moln'?'Skiddagen ligger i planen':'Sparad i telefonen');
+  alpinRenderPlan();
+}
+
+function alpinOpenLog(idOrDate){
+  let day=null;
+  if(idOrDate) day=alpinDays.find(d=>d.id===idOrDate)||null;
+  const t=alpinTodayIso();
+  if(!day&&!idOrDate) day=alpinDays.find(d=>d.datum===t)||null;
+  alpinEditId=day?day.id:null;
+  navigate('page-alpin-log');
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=v??''; };
+  set('al-datum',day?day.datum:(typeof idOrDate==='string'&&/^\d{4}-\d\d-\d\d$/.test(idOrDate)?idOrDate:t));
+  set('al-disciplin',day&&day.disciplin||'GS');
+  set('al-backe',day&&day.backe); set('al-antal',day&&day.antal_ak); set('al-fokus',day&&day.fokus); set('al-anteckning',day&&day.anteckning);
+  alpinFeel=day&&day.kansla||0;
+  document.getElementById('al-title').textContent=day&&day.status==='loggad'?'Skiddag '+alpinFmtDay(day.datum):'Logga skiddag';
+  document.getElementById('al-status').textContent='';
+  alpinRenderLog();
+}
+function alpinRenderLog(){
+  const feel=document.getElementById('al-feel');
+  feel.innerHTML=ALPIN_FEEL.map((l,i)=>`<button type="button" class="${alpinFeel===i+1?'on':''}" aria-pressed="${alpinFeel===i+1}" onclick="alpinFeel=${i+1};alpinRenderLog()">${l}</button>`).join('');
+  const d=document.getElementById('al-datum'); if(d&&!d.value) d.value=alpinTodayIso();
+  alpinRenderDayMedia();
+  const list=alpinLogged();
+  document.getElementById('al-dagbok').innerHTML=list.length?list.slice(0,30).map(x=>{
+    const n=alpinAnalysesFor(x.datum).length;
+    const sub=[x.antal_ak?`${x.antal_ak} åk`:null,x.kansla?ALPIN_FEEL[x.kansla-1]:null,n?`${n} ${n===1?'analys':'analyser'}`:null,x.fokus].filter(Boolean).join(' · ');
+    return `<button type="button" class="a-row" onclick="alpinOpenLog('${x.id}');window.scrollTo(0,0)"><span class="a-dag">${escapeHtml(alpinFmtDay(x.datum,{day:'numeric',month:'short'}))}</span><span class="a-txt"><b>${escapeHtml(x.disciplin||'Skiddag')}${x.backe?' · '+escapeHtml(x.backe):''}</b><span>${escapeHtml(sub)}</span></span><i class="ti ti-chevron-right" style="color:var(--text-3)"></i></button>`;
+  }).join(''):'<div class="a-empty">Dina loggade skiddagar hamnar här.</div>';
+}
+function alpinRenderDayMedia(){
+  const iso=document.getElementById('al-datum')?.value||alpinTodayIso();
+  const an=alpinAnalysesFor(iso);
+  document.getElementById('al-media').innerHTML=an.length?an.map(a=>`<a class="a-row" href="/alpin-ai?a=${encodeURIComponent(a.code)}"><span class="a-score" style="width:40px;height:40px;font-size:14px;border-radius:10px">${a.analys?.helhetsbetyg??'–'}</span><span class="a-txt"><b>${escapeHtml(a.analys?.huvudbudskap||a.analys?.fokuspunkter?.[0]?.rubrik||'Videoanalys')}</b><span>${escapeHtml((a.info?.disciplin||'')+' · '+new Date(a.created_at).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}))}</span></span><i class="ti ti-chevron-right" style="color:var(--text-3)"></i></a>`).join(''):'<div class="a-note">Inga analyser den här dagen än.</div>';
+}
+async function alpinSaveDay(){
+  const v=id=>document.getElementById(id).value;
+  const datum=v('al-datum'); if(!datum){ alert('Välj ett datum.'); return; }
+  let base=alpinEditId?alpinDays.find(d=>d.id===alpinEditId):null;
+  if(!base) base=alpinDays.find(d=>d.datum===datum)||null;
+  const antal=parseInt(v('al-antal'),10);
+  const row={...(base||{}),datum,status:'loggad',disciplin:v('al-disciplin'),backe:v('al-backe').trim(),antal_ak:Number.isFinite(antal)?antal:null,kansla:alpinFeel||null,fokus:v('al-fokus').trim(),anteckning:v('al-anteckning').trim()};
+  const st=document.getElementById('al-status'); st.textContent='Sparar…';
+  const res=await alpinUpsertDay(row);
+  alpinEditId=res.row.id;
+  st.textContent=res.saved==='moln'?'Sparad.':'Sparad i telefonen. Den skickas upp när databasen är klar.';
+  document.getElementById('al-title').textContent='Skiddag '+alpinFmtDay(datum);
+  alpinRenderLog();
+}
+function alpinOpenTool(path){
+  const iso=document.getElementById('al-datum')?.value||alpinTodayIso();
+  location.href=path+'?dag='+encodeURIComponent(iso);
+}
+
+function alpinCoachContext(){
+  const parts=[];
+  const ix=alpinIndex();
+  if(ix) parts.push(`- Alpint utvecklingsindex: ${ix.index}/100 från ${ix.n} videoanalyser${ix.areas.length?' ('+ix.areas.map(a=>a.namn+' '+a.score).join(', ')+')':''}`);
+  const f=alpinFocus(); if(f) parts.push(`- ${f.fran}: ${f.fokus}${f.moment?' ('+f.moment+')':''}`);
+  const days=alpinLogged().slice(0,5).map(d=>`${d.datum} ${d.disciplin||''}${d.antal_ak?' '+d.antal_ak+' åk':''}${d.kansla?' känsla '+d.kansla+'/5':''}${d.fokus?' fokus: '+d.fokus:''}`);
+  if(days.length) parts.push('- Senaste skiddagar: '+days.join('; '));
+  const n=alpinNextPlanned(); if(n) parts.push(`- Nästa planerade skiddag: ${n.datum} ${n.disciplin||''}${n.fokus?' fokus: '+n.fokus:''}`);
+  const a=alpinAnalyses[0]; if(a&&a.analys&&a.analys.huvudbudskap) parts.push(`- Senaste videoanalys (${isoDate(new Date(a.created_at))}): ${a.analys.huvudbudskap}`);
+  if(!parts.length&&currentWorld!=='alpin') return '';
+  return `\nALPINT (användaren tränar också alpin skidåkning; koppla gärna fysträningen till åkningen):\n${parts.join('\n')||'- Inga skiddagar loggade än'}${currentWorld==='alpin'?'\n- Användaren är just nu i Alpin-delen av appen: utgå i första hand från åkningen.':''}\n`;
+}
+
+initWorld();
+checkAuth().then(ok=>{if(ok){renderProfileUser();alpinLoad();loadFromCloud(true).then(()=>{ setTimeout(maybeCreateDailySnapshot,3000); });}});
 // Hantera ?strava=connected/error i URL:n (efter OAuth-redirect)
 handleStravaRedirect();
 window.addEventListener('load',()=>setTimeout(drawCharts,100));
