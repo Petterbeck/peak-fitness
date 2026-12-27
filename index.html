@@ -10245,10 +10245,22 @@ async function fetchAppVersion(){
     return j&&j.version?String(j.version):null;
   }catch(e){ return null; }
 }
+const APP_VERSION_KEY='peak_app_version';
 async function checkForAppUpdate(fromResume){
   const v=await fetchAppVersion();
   if(!v) return;
-  if(!appVersion){ appVersion=v; return; }
+  if(!appVersion){
+    // Första kollen efter start. iPhone kan starta en gammal sparad kopia av
+    // appen efter en deploy, och då svarar servern redan med den nya versionen.
+    // Jämför därför med versionen appen senast laddades med; skiljer den sig
+    // laddar vi om en gång och förbi cachen.
+    let last=null; try{ last=localStorage.getItem(APP_VERSION_KEY); }catch(e){}
+    appVersion=v;
+    try{ localStorage.setItem(APP_VERSION_KEY,v); }catch(e){}
+    const busy=!!activeWorkout;
+    if(last&&last!==v&&!busy&&!/[?&]strava=/.test(location.search)){ reloadForUpdate(); return; }
+    return;
+  }
   if(v===appVersion) return;
   const busy=!!activeWorkout||(typeof coachThinking!=='undefined'&&coachThinking);
   if(fromResume&&!busy) reloadForUpdate();
@@ -10256,8 +10268,12 @@ async function checkForAppUpdate(fromResume){
 }
 function reloadForUpdate(){
   try{ if(typeof saveState==='function') saveState(); }catch(e){}
-  location.reload();
+  // Ny adress (?v=...) så att telefonen inte visar en sparad gammal kopia
+  const q=new URLSearchParams(location.search); q.set('v',Date.now().toString(36));
+  location.replace(location.pathname+'?'+q.toString()+location.hash);
 }
+// Ta bort ?v= ur adressfältet efter en uppdatering
+(function(){ const q=new URLSearchParams(location.search); if(q.has('v')){ q.delete('v'); const s=q.toString(); history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash); } })();
 function showUpdateBanner(){
   if(document.getElementById('update-banner')) return;
   const b=document.createElement('div');
