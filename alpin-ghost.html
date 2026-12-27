@@ -11,6 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--t1)}
 .app{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 60px;display:flex;flex-direction:column;gap:12px}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:2px 0 0}.nav a{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,.1);color:inherit;font-weight:700;font-size:14px;text-decoration:none}
 header{display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px}
 h1{margin:2px 0 0;font-size:25px;font-weight:800;letter-spacing:-.4px}
 h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2)}
@@ -60,12 +61,12 @@ video.src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;l
 </head>
 <body>
 <div class="app">
+  <nav class="nav"><a href="/alpin">‹ Alpin</a><a href="/">⌂ Startsidan</a></nav>
   <header>
     <div>
       <p class="kicker">Peak Fitness · Alpin</p>
       <h1>Spökåk</h1>
     </div>
-    <a href="/alpin" class="small" style="font-weight:700;text-decoration:none">Alpin</a>
   </header>
 
   <p class="p muted" style="padding:0 4px;color:var(--t2)">Jämför två åk i samma bana. Åk B läggs som ett blått spöke i åk A:s film, så att du ser var linje och fart skiljer sig.</p>
