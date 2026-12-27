@@ -145,8 +145,27 @@ Login-sidan har en "Installera app"-knapp:
 - **Sida:** `/alpin-ai` (`alpin-ai.html`), länkad från Coach-fliken. Fristående sida som delar inloggning med appen.
 - **Flöde:** webbläsaren plockar ut 6–20 stillbilder ur filmen (max 90 s, 960 px, JPEG) och skickar bara bilderna till `/api/alpin-analys`. Filmen lämnar inte telefonen.
 - **Server:** `api/alpin-analys.js` kontrollerar Supabase-JWT, bygger prompten från kunskapsbanken i `api/_alpin-kunskap.js` och anropar `claude-opus-5-5` med strukturerad JSON (`output_config.format`). Timeout 60 s (`vercel.json`).
-- **Lagring:** analyser och åkarens svar (Stämmer/Delvis/Fel) sparas än så länge bara i `localStorage` (`peak_alpin_analyser`). Senaste analysen på samma disciplin skickas med för att jämföra framsteg.
+- **Lagring:** analyser sparas i `localStorage` (`peak_alpin_analyser`) och i Supabase-tabellen `alpin_analyser` (kod för delning). Kräver att `docs/alpin/supabase-alpin.sql` (även avsnitt 15 i `supabase-migrations.sql`) har körts; utan den fungerar allt utom delning och rättelser i molnet.
+- **Läsvy:** överst "Det viktigaste" (`huvudbudskap`, fokuspunkternas rubrik och cue, en övning). Resten fälls ut med "Visa hela analysen".
+- **Rättelser (lär AI-coachen):** åkare och coach bedömer varje fokuspunkt (Stämmer/Delvis/Fel), skriver om den med egna ord, sätter fokus framåt och moment, lägger till ord i en ordlista och kommenterar. Allt går att skriva eller prata in (mikrofonknapp, `/api/transcribe`). Sparas via `alpin_spara_rattelse` i `alpin_rattelser`, en rad per analys och person.
+- **Delning:** "Dela med coach" skickar en länk `/alpin-ai?a=KOD`. Coachen loggar in med sitt eget Peak Fitness-konto, ser analysen och rättar som coach. Åkaren ser coachens rättelse när länken öppnas igen.
+- **Inlärning:** vid varje ny analys hämtar `api/alpin-analys.js` åkarens 15 senaste rättelser (`alpin_coachkontext`) och skickar med dem. Coachens fokus, ordlista och omskrivningar följs enligt avsnittet "Coachens rättelser" i `api/_alpin-kunskap.js`. Coachens senaste fokus fylls också i formuläret. Modellen tränas inte om; rättelserna följer med i varje anrop.
 - **Kunskapsbank:** `docs/alpin/AI-KUNSKAPSBANK.md` är källan; håll `api/_alpin-kunskap.js` i takt med den.
+
+## Spökåk Alpin (prototyp)
+
+- **Sida:** `/alpin-ghost` (`alpin-ghost.html` + `alpin-ghost-worker.js`), länkad från Coach-fliken och AI-coachen. Kräver ingen inloggning eller server: allt räknas i webbläsaren.
+- **Flöde:** välj åk A (huvudåk, dess kameravy används) och åk B (spöke). Synka (automatiskt eller för hand), välj avsnitt, skapa. Resultatet spelas upp bild för bild med slow motion och kan sparas som video (MediaRecorder).
+- **Teknik:** OpenCV.js 4.10 (`@techstark/opencv-js` från jsDelivr, cirka 10 MB, laddas i en web worker). För varje bildpar: AKAZE-punkter, matchning och RANSAC-homografi från B till A, kedjad med A- och B-rörelsen från föregående bild när direkt matchning misslyckas. Spöket är de pixlar där vriden B-bild är tydligt mörkare än A (åkaren mot snö).
+- **Automatisk synk:** jämför kameravyerna (A var 1,5 s, B var 0,5 s) och väljer förskjutningen där vyerna liknar varandra mest. Det ger ungefär samma position i banan, inte exakt samma tid efter start, så för en exakt tidsjämförelse ställer man båda på startgrinden.
+- **Kända begränsningar:** stillastående personer i B kan synas som spöken; vida vyer med lite struktur (övre delen av backen) matchar sämre; filmerna bör tas från ungefär samma plats.
+
+## Tidsjämförelse Alpin (prototyp)
+
+- **Sida:** `/alpin-tid` (`alpin-tid.html`). Startsidan för modulen är `/alpin` (`alpin.html`), länkad från Coach-fliken.
+- **Flöde:** 2–3 filmer från samma plats. Startpunkt, mellantider och mål markeras för hand i åk 1 och sedan samma portar i övriga åk (filmen hoppar till en uppskattad plats). Bildtakten mäts när filmen laddas, så "±1 bild" stegar rätt.
+- **Tabell:** tid per sektion, bäst och sämst markerade, totalt och officiell tid om den har angetts.
+- **AI:** de två sektioner där skillnaden är störst skickas till `/api/alpin-analys` med `mode: 'tid'`: 4 bilder från det snabbaste och 4 från det långsammaste åket per sektion, plus alla tider. Servern använder `TID_PROMPT` och `TID_SCHEMA` i `api/_alpin-kunskap.js` och tar med coachens rättelser.
 
 ## Git-flow
 
